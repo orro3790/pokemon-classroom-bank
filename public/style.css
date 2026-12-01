@@ -89,8 +89,8 @@
   --ink: #171717;
   --paper: #fff;
   --line: #d4d4d4;
-  --action-fill: #0077ae;
-  --action-edge: #005682;
+  --action-fill: var(--palette-blue);
+  --action-edge: var(--palette-blue-edge);
   --mono: Nunito, NanumSquareRound, sans-serif;
   --muted: #575757;
 }
@@ -128,10 +128,10 @@ button:where(:not(.student, .slot, [data-class])) {
   background: var(--action-fill);
   border-color: var(--action-edge);
   box-shadow: 0 3px 0 var(--action-edge);
-  color: var(--palette-white);
+  color: var(--action-text, var(--palette-white));
   font-weight: 850;
   &:enabled:hover {
-    background: color-mix(in srgb, var(--action-fill) 90%, black);
+    background: var(--action-hover, color-mix(in srgb, var(--action-fill) 90%, black));
     border-color: var(--action-edge);
   }
   &:enabled:active {
@@ -139,16 +139,23 @@ button:where(:not(.student, .slot, [data-class])) {
     transform: translateY(2px);
   }
 }
-.primary,
-button[data-delta] {
-  --action-fill: #338100;
-  --action-edge: #245f00;
+.primary {
+  --action-fill: var(--palette-green);
+  --action-edge: var(--palette-green-edge);
 }
 .danger,
-button[data-delta^="-"],
 button[data-manage="withdraw"] {
-  --action-fill: #d32643;
-  --action-edge: #a41732;
+  --action-fill: var(--palette-red);
+  --action-edge: var(--palette-red-edge);
+}
+.point-button {
+  --action-fill: var(--paper);
+  --action-edge: var(--line);
+  --action-text: var(--ink);
+  --action-hover: var(--paper);
+}
+.point-button:enabled:hover {
+  --action-edge: #aaa;
 }
 button:focus-visible,
 select:focus-visible,
@@ -339,7 +346,7 @@ h1 {
   height: 1.3em;
   display: grid;
   place-items: center;
-  border: 2px solid #086d9c;
+  border: 2px solid var(--palette-blue-edge);
   border-radius: 5px;
   background: white;
   font-weight: 950;
@@ -348,7 +355,7 @@ h1 {
 .student[aria-pressed="true"] .field::after {
   content: "✓";
   color: white;
-  background: #086d9c;
+  background: var(--palette-blue);
 }
 #board {
   display: grid;
@@ -377,8 +384,8 @@ h1 {
   box-shadow: 0 0 0 2px #b9b9b9;
 }
 .student[aria-pressed="true"] {
-  border-color: #086d9c;
-  box-shadow: 0 0 0 2px #086d9c;
+  border-color: var(--palette-blue-edge);
+  box-shadow: 0 0 0 2px var(--palette-blue);
 }
 .student-head {
   display: flex;
@@ -1257,21 +1264,17 @@ h1,
 .point-sign,
 #point-amount[data-delta] {
   color: var(--palette-green);
-  background: #173516;
   font-variant-numeric: tabular-nums;
   font-weight: 900;
 }
 .point-sign {
   display: inline-block;
-  padding: .08em .32em;
-  border-radius: .35em;
   white-space: nowrap;
   line-height: 1.2;
 }
 [data-delta^="-"] .point-sign,
 #point-amount[data-delta^="-"] {
   color: var(--palette-red);
-  background: #40101a;
 }
 @media (max-width: 560px) {
   .point-buttons {

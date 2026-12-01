@@ -26,7 +26,7 @@ function pointButtons() {
       ? '<svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true">' + icon + "</svg>"
       : "";
     const amount = Math.abs(delta) === 1 ? "one" : Math.abs(delta);
-    return `<button data-act="point" data-reason="${esc(id)}" data-delta="${delta}"
+    return `<button class="point-button" data-act="point" data-reason="${esc(id)}" data-delta="${delta}"
       aria-label="${esc(label)}, ${delta > 0 ? "add" : "subtract"} ${amount} ${pointUnit(delta)}">
       ${art}<span>${esc(label)}</span>${pointBadge(delta)}</button>`;
   });

@@ -93,7 +93,7 @@ function rosterRow(s) {
       id +
       '">' +
       nameInputs(s.name) +
-      '<button>Save name</button><button type="button" data-manage="cancel">Cancel</button></form>'
+      '<button class="primary">Save name</button><button type="button" data-manage="cancel">Cancel</button></form>'
     );
   }
   return (

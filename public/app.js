@@ -411,7 +411,7 @@ function showSettings() {
     state.settings.first +
     '" required></label><label>Second <input name="second" type="number" min="3" max="100" value="' +
     state.settings.second +
-    '" required></label><button>Save levels</button></form></details>' +
+    '" required></label><button class="primary">Save levels</button></form></details>' +
     '<section class="settings-section"><div class="setting-row"><h3>Catch animation</h3><button id="preview">Preview shiny catch</button></div></section><div role="status" id="panel-message"></div>';
   showPanel();
 }
@@ -705,12 +705,10 @@ $("content").addEventListener("input", (e) => {
   if (field.id !== "point-amount") return;
   field.setCustomValidity("");
   const amount = readPointAmount(field.value);
-  const apply = field.form.querySelector("button");
   if (amount) {
-    field.dataset.delta = apply.dataset.delta = String(amount);
+    field.dataset.delta = String(amount);
   } else {
     delete field.dataset.delta;
-    delete apply.dataset.delta;
   }
 });
 async function start() {
