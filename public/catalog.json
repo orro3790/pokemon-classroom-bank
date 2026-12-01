@@ -1,0 +1,186 @@
+[
+  {
+    "habitat": "meadow",
+    "stages": [
+      {
+        "art": 1,
+        "name": "Bulbasaur"
+      },
+      {
+        "art": 2,
+        "name": "Ivysaur"
+      },
+      {
+        "art": 3,
+        "name": "Venusaur"
+      }
+    ]
+  },
+  {
+    "habitat": "mesa",
+    "stages": [
+      {
+        "art": 4,
+        "name": "Charmander"
+      },
+      {
+        "art": 5,
+        "name": "Charmeleon"
+      },
+      {
+        "art": 6,
+        "name": "Charizard"
+      }
+    ]
+  },
+  {
+    "habitat": "tide",
+    "stages": [
+      {
+        "art": 7,
+        "name": "Squirtle"
+      },
+      {
+        "art": 8,
+        "name": "Wartortle"
+      },
+      {
+        "art": 9,
+        "name": "Blastoise"
+      }
+    ]
+  },
+  {
+    "habitat": "grove",
+    "stages": [
+      {
+        "art": 10,
+        "name": "Caterpie"
+      },
+      {
+        "art": 11,
+        "name": "Metapod"
+      },
+      {
+        "art": 12,
+        "name": "Butterfree"
+      }
+    ]
+  },
+  {
+    "habitat": "frost",
+    "stages": [
+      {
+        "art": 16,
+        "name": "Pidgey"
+      },
+      {
+        "art": 17,
+        "name": "Pidgeotto"
+      },
+      {
+        "art": 18,
+        "name": "Pidgeot"
+      }
+    ]
+  },
+  {
+    "habitat": "meadow",
+    "stages": [
+      {
+        "art": 25,
+        "name": "Pikachu"
+      },
+      {
+        "art": 26,
+        "name": "Raichu"
+      }
+    ]
+  },
+  {
+    "habitat": "mesa",
+    "stages": [
+      {
+        "art": 37,
+        "name": "Vulpix"
+      },
+      {
+        "art": 38,
+        "name": "Ninetales"
+      }
+    ]
+  },
+  {
+    "habitat": "tide",
+    "stages": [
+      {
+        "art": 54,
+        "name": "Psyduck"
+      },
+      {
+        "art": 55,
+        "name": "Golduck"
+      }
+    ]
+  },
+  {
+    "habitat": "grove",
+    "stages": [
+      {
+        "art": 74,
+        "name": "Geodude"
+      },
+      {
+        "art": 75,
+        "name": "Graveler"
+      },
+      {
+        "art": 76,
+        "name": "Golem"
+      }
+    ]
+  },
+  {
+    "habitat": "frost",
+    "stages": [
+      {
+        "art": 92,
+        "name": "Gastly"
+      },
+      {
+        "art": 93,
+        "name": "Haunter"
+      },
+      {
+        "art": 94,
+        "name": "Gengar"
+      }
+    ]
+  },
+  {
+    "habitat": "tide",
+    "stages": [
+      {
+        "art": 131,
+        "name": "Lapras"
+      }
+    ]
+  },
+  {
+    "habitat": "frost",
+    "stages": [
+      {
+        "art": 147,
+        "name": "Dratini"
+      },
+      {
+        "art": 148,
+        "name": "Dragonair"
+      },
+      {
+        "art": 149,
+        "name": "Dragonite"
+      }
+    ]
+  }
+]

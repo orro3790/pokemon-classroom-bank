@@ -1,0 +1,34 @@
+{
+  "family": "NanumSquareRound",
+  "publisher": "NAVER Corporation",
+  "license": "SIL Open Font License 1.1",
+  "officialPage": "https://campaign.naver.com/nanumsquare_neo/",
+  "unmodified": true,
+  "files": [
+    {
+      "file": "NanumSquareRoundL.woff2",
+      "source": "https://hangeul.pstatic.net/hangeul_static/webfont/NanumSquareRound/NanumSquareRoundL.woff2",
+      "bytes": 204428,
+      "sha256": "6d7749f24a9b3a6bc1d7456e48c15eec1b89a1283b88e8ca11b7b891f046625f"
+    },
+    {
+      "file": "NanumSquareRoundR.woff2",
+      "source": "https://hangeul.pstatic.net/hangeul_static/webfont/NanumSquareRound/NanumSquareRoundR.woff2",
+      "bytes": 247228,
+      "sha256": "3127eb6b4cf10a0a840d204d613f610bbbd7f8a7ce82c0f81d04713760f81758"
+    },
+    {
+      "file": "NanumSquareRoundB.woff2",
+      "source": "https://hangeul.pstatic.net/hangeul_static/webfont/NanumSquareRound/NanumSquareRoundB.woff2",
+      "bytes": 232072,
+      "sha256": "4e8692a08d6c323f1bffb3641c7276d9c4bc8fa2891d78b02acc972776228600"
+    },
+    {
+      "file": "NanumSquareRoundEB.woff2",
+      "source": "https://hangeul.pstatic.net/hangeul_static/webfont/NanumSquareRound/NanumSquareRoundEB.woff2",
+      "bytes": 226584,
+      "sha256": "31257cefdd0cec677b8278086e1d43fdfffb004ab40f96bd1aceda2e8d2f8e42"
+    }
+  ],
+  "licenseSource": "https://help.naver.com/service/30016/contents/18088?osType=PC&lang=ko"
+}
