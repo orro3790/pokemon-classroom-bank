@@ -1283,7 +1283,12 @@ h1,
     grid-auto-flow: column;
   }
   .point-buttons svg {
-    display: none;
+    width: 20px;
+    height: 20px;
+  }
+  .balance .point-buttons button {
+    gap: 4px;
+    overflow-wrap: anywhere;
   }
 }
 #panel-message:not(:empty) {
