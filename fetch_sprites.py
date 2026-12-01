@@ -196,11 +196,11 @@ def build(work):
         (ART / "manifest.json", manifest),
         (ROOT / "public/pokedex.json", dex),
     ]:
+        contents = json.dumps(data, ensure_ascii=False, separators=(",", ":")) + "\n"
+        if dest.is_file() and dest.read_text(encoding="utf-8") == contents:
+            continue
         partial = dest.with_suffix(".tmp")
-        partial.write_text(
-            json.dumps(data, ensure_ascii=False, separators=(",", ":")) + "\n",
-            encoding="utf-8",
-        )
+        partial.write_text(contents, encoding="utf-8", newline="\n")
         partial.replace(dest)
     print(f"Cached {len(dex)} species and {len(hashes)} sprite files.")
 
