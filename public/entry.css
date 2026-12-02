@@ -236,4 +236,13 @@
   .login-ball::after { animation: none; }
 }
 .teacher-form p[role="alert"]:empty { display: none; }
-#first-password { max-width: 24em; padding: 1.4em; }
+#first-password {
+  font-size: clamp(17px, min(1.3vw, 2.5dvh), 34px);
+  width: min(92vw, 24em); padding: 1.4em; border: 0; border-radius: 1em;
+}
+#first-password .teacher-form { justify-items: stretch; gap: 1em; }
+#first-password h2 { margin: 0; font-size: 1.5em; line-height: 1.15; }
+#first-password input, .password-actions button { min-height: max(46px, 2.65em); }
+#first-password [role="alert"] { margin: 0; color: var(--points-negative); }
+.password-actions { display: grid; grid-template-columns: 3fr 2fr; gap: .55em; }
+.password-actions button { padding-inline: .45em; }

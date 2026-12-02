@@ -125,7 +125,6 @@ class Default(WorkerEntrypoint):
             if not setup and not hmac.compare_digest(await password_digest(data.get("current"),account["salt"]),account["digest"]):
                 raise ValueError("Check the current password.")
             password = data.get("password")
-            if not isinstance(password,str) or len(password)<8: raise ValueError("Use at least eight characters.")
             salt = secrets.token_hex(16)
             digest = await password_digest(password,salt)
             token = secrets.token_urlsafe(32)

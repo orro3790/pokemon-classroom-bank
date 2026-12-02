@@ -34,8 +34,6 @@ def password_hash(password, salt):
 
 
 def new_hash(password):
-    if not isinstance(password, str) or len(password) < 8:
-        raise ValueError("Use at least eight characters.")
     salt = secrets.token_bytes(16)
     return salt, password_hash(password, salt)
 

@@ -466,7 +466,7 @@ function showSettings(page = "home") {
     <button class="primary">Save name</button></form>`);
   if (page === "password") return teacherPage("Change password", `<form id="password" class="teacher-form">
       <label>Current password<input name="current" type="password" maxlength="256" autocomplete="current-password" required></label>
-      <label>New password<input name="password" type="password" minlength="8" maxlength="256" autocomplete="new-password" required></label>
+      <label>New password<input name="password" type="password" maxlength="256" autocomplete="new-password" required></label>
       <button class="primary">Save password</button></form>`);
   teacherPage("Teacher settings", `<div class="teacher-columns">
     <section class="teacher-class">

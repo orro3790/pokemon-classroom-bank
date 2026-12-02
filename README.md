@@ -6,7 +6,7 @@ Choose the hosted classroom bank for Matt and Steve, or install a personal bank 
 
 Install Python 3.10 or newer with SQLite 3.35 or newer, Git with sparse checkout and a current browser. Clone or update this repo, then double-click **Open Pokémon Bank.cmd**. The launcher downloads the Pokémon sprites on first use and opens the sign-in screen. Keep its terminal open during class.
 
-Sign in with **joy** and **admin**, both lowercase. Choose a new password of at least eight characters. Open **Teacher settings → Add class** to enter a class and student names. Later launches remember the new password. If you're upgrading the original single-user edition, keep the same data folder so Joy keeps her classes, points and Pokémon. To update a running copy, stop its terminal before reopening the launcher.
+Sign in with **joy** and **admin**, both lowercase. On first sign-in, choose a password and select **Save password**. You can keep using `admin`. Open **Teacher settings → Add class** to enter a class and student names. Later launches remember the new password. If you're upgrading the original single-user edition, keep the same data folder so Joy keeps her classes, points and Pokémon. To update a running copy, stop its terminal before reopening the launcher.
 
 On macOS or Linux, run these commands in the cloned app folder (use `python3` if needed).
 
