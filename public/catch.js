@@ -1,66 +1,66 @@
 "use strict";
+let revealedChanges = null;
 
-// Each frame is a Blender render of the same hinged 3D model.
 function spinBall(ball) {
   const frames = Array.from({ length: 40 }, (_, i) => ({
-    backgroundPosition:
-      ((i % 8) / 7) * 100 + "% " + (Math.floor(i / 8) / 4) * 100 + "%",
+    backgroundPosition: (i % 8) / 7 * 100 + "% " + Math.floor(i / 8) / 4 * 100 + "%",
     easing: "steps(1, end)",
   }));
-  return ball.animate(frames, { duration: 1180, fill: "both" });
-}
-
-async function loadImage(url) {
-  const image = new Image();
-  image.src = url;
-  await image.decode();
+  return ball.animate(frames, {duration: 1180, fill: "both"});
 }
 
 async function runCarousel(pet, stage) {
   const strip = stage.querySelector(".reel");
-  const speciesIds = Object.keys(catalog);
-  const decoy = () => ({
-    species_id: speciesIds[Math.floor(Math.random() * speciesIds.length)],
-    shiny: 0,
-  });
-  const cards = reduced.matches
-    ? [pet]
-    : [...Array.from({ length: 9 }, decoy), pet, decoy(), decoy()];
-  const landing = cards.indexOf(pet);
-  strip.innerHTML = cards
-    .map(
-      (p, i) =>
-        '<div class="reel-card' +
-        (i === landing ? " landing" : "") +
-        '">' +
-        sprite(p, false, true) +
-        "</div>",
-    )
-    .join("");
-  await Promise.all(
-    [...strip.querySelectorAll("img")].map((img) => img.decode()),
-  );
-  const center = (i) => "translateX(-" + ((i + 0.5) / cards.length) * 100 + "%)";
-  const stop = center(landing);
-  strip.style.transform = stop;
-  if (reduced.matches) return;
+  const intervals = reduced.matches ? [] : [
+    ...Array(18).fill(42), ...Array(6).fill(55), 70, 90, 120, 155, 215, 300
+  ];
+  const start = intervals.length ? 3 : 0, landing = start + intervals.length;
+  const count = intervals.length ? landing + 4 : 1;
+  const silhouettes = Array.from({length: 64}, (_, i) => i);
+  for (let i = silhouettes.length - 1; i > 0; i--) {
+    const pick = Math.floor(Math.random() * (i + 1));
+    [silhouettes[i], silhouettes[pick]] = [silhouettes[pick], silhouettes[i]];
+  }
+  const winner = new Image();
+  winner.className = "pet";
+  winner.alt = "";
+  winner.src = art(pet, "png");
+  strip.replaceChildren(...Array.from({length: count}, (_, i) => {
+    const card = document.createElement("div");
+    card.className = "reel-card";
+    if (i === landing) {
+      card.classList.add("landing");
+      card.append(winner);
+    } else {
+      const shadow = document.createElement("span"), cell = silhouettes[i];
+      shadow.className = "reel-shadow";
+      shadow.style.backgroundPosition = (cell % 8) / 7 * 100 + "% " + Math.floor(cell / 8) / 7 * 100 + "%";
+      card.append(shadow);
+    }
+    return card;
+  }));
+  const center = index => "translateX(-" + (index + .5) / count * 100 + "%)";
+  strip.style.transform = center(landing);
+  await Promise.race([winner.decode().catch(() => {}), wait(400)]);
+  if (!intervals.length) return;
+  const times = [0];
+  for (const step of intervals) times.push(times[times.length - 1] + step);
+  const duration = times[times.length - 1];
   stage.dataset.phase = "roll";
-  const motion = strip.animate(
-    [{ transform: center(1) }, { transform: stop }],
-    {
-      duration: 1650,
-      easing: "cubic-bezier(.22,.53,.2,1)",
-    },
-  );
+  const motion = strip.animate(times.map((ms, i) => ({
+    offset: ms / duration, transform: center(start + i)
+  })), {duration, easing: "linear"});
+  bankAudio.reel(times);
   await motion.finished;
 }
 
 function beginCatch(request) {
-  localStorage.setItem("fc-pending", JSON.stringify(request));
+  localStorage.setItem(teacherKey("fc-pending"), JSON.stringify(request));
   return catchShow(request);
 }
 
 async function catchShow(request) {
+  revealedChanges = null;
   const demo = !request,
     stage = $("stage"),
     draw = $("draw");
@@ -68,6 +68,12 @@ async function catchShow(request) {
     ? "Shiny preview"
     : student()?.name + " · Slot " + request.slot;
   $("cue").textContent = "";
+  bankAudio.begin();
+  if (!reduced.matches) {
+    const atlas = new Image();
+    atlas.src = "art/reel-silhouettes.webp";
+  }
+  $("winner-facts").replaceChildren();
   $("winner").textContent = "";
   $("done").hidden = true;
   $("reroll").hidden = true;
@@ -81,24 +87,27 @@ async function catchShow(request) {
     const result = demo
       ? { pet: { species_id: 25, shiny: 1 } }
       : await api("/api/action", request);
+    revealedChanges = result;
     const pet = result.pet;
+    bankAudio.prepareCall(pet.species_id, state.cries);
     // The server has already chosen and committed this exact Pokémon.
-    await Promise.all([
-      loadImage("/art/ball-spin.png"),
-      loadImage(art(pet, "png")),
-    ]);
     if (!reduced.matches) spin = spinBall(stage.querySelector(".ball-film"));
     await wait(reduced.matches ? 260 : 820);
     stage.dataset.phase = "burst";
-    await wait(reduced.matches ? 0 : 210);
+    bankAudio.capsule();
+    await wait(reduced.matches ? 0 : 280);
     await runCarousel(pet, stage);
     stage.dataset.phase = "guess";
     $("cue").textContent = "Who’s hiding?";
-    await wait(1050);
+    await wait(reduced.matches ? 170 : 430);
     stage.classList.toggle("shiny", Boolean(pet.shiny));
     stage.dataset.phase = "reveal";
-    $("cue").textContent = pet.shiny ? "✦ Shiny Pokémon! ✦" : "Caught!";
+    $("cue").textContent = "Caught!";
     $("winner").textContent = species(pet).name;
+    $("winner-facts").innerHTML = speciesFacts(pet);
+    const portrait = stage.querySelector(".landing img");
+    if (portrait) portrait.alt = species(pet).name;
+    bankAudio.reveal(pet, state.cries);
     $("done").textContent = demo ? "Close preview" : "Keep Pokémon";
     $("done").hidden = false;
     if (!demo && !result.rerolled) {
@@ -108,9 +117,10 @@ async function catchShow(request) {
     }
     $("done").focus();
   } catch (error) {
+    bankAudio.stopCall();
     draw.close();
-    if (error.status === 400) localStorage.removeItem("fc-pending");
-    if (!demo && localStorage.getItem("fc-pending"))
+    if (error.status === 400) localStorage.removeItem(teacherKey("fc-pending"));
+    if (!demo && localStorage.getItem(teacherKey("fc-pending")))
       throw new Error("Catch interrupted. Reload to resume this Poké Ball.");
     throw error;
   } finally {

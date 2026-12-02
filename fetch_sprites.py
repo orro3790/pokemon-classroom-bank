@@ -96,6 +96,8 @@ def checkout(work):
         "pokemon_species",
         "pokemon_species_names",
         "pokemon_types",
+        "pokemon_stats",
+        "types",
         "pokemon",
     ):
         (work / (table + ".csv")).write_bytes(
@@ -127,6 +129,21 @@ def verify_cache():
         return False
 
 
+def species_details(work, default_forms, species):
+    names = {r["id"]: r["identifier"].title() for r in rows(work, "types")}
+    types, stats = {}, {}
+    for r in rows(work, "pokemon_types"):
+        types.setdefault(int(r["pokemon_id"]), []).append((int(r["slot"]), names[r["type_id"]]))
+    for r in rows(work, "pokemon_stats"):
+        stats.setdefault(int(r["pokemon_id"]), {})[r["stat_id"]] = int(r["base_stat"])
+    return {
+        n: {"types": [name for _, name in sorted(types[form])],
+            "attack": stats[form]["2"], "defense": stats[form]["3"],
+            "legendary": species[n]["is_legendary"] == "1", "mythical": species[n]["is_mythical"] == "1"}
+        for n, form in default_forms.items() if n in species
+    }
+
+
 def build(work):
     repo = work / "sprites"
     upstream = repo / "sprites/pokemon"
@@ -146,6 +163,7 @@ def build(work):
         for r in rows(work, "pokemon_types")
         if r["slot"] == "1"
     }
+    details = species_details(work, default_forms, species)
     dex = {}
     hashes = {}
     ART.mkdir(parents=True, exist_ok=True)
@@ -157,6 +175,7 @@ def build(work):
             "habitat": HABITATS[types[form]],
             "parent": int(r["evolves_from_species_id"] or 0),
             "next": [],
+            **details[num],
         }
         for shiny in (False, True):
             sub = "shiny/" if shiny else ""

@@ -4,183 +4,107 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="theme-color" content="#ffffff" />
+    <base href="__ASSET_BASE__" />
     <title>Pokémon Bank · EiE</title>
-    <link rel="icon" href="/field.png" />
-    <link rel="stylesheet" href="/style.css" />
+    <link rel="icon" href="field.png" />
+    <link rel="stylesheet" href="style.css?v=6672d6a41d" />
+    <link rel="stylesheet" href="entry.css?v=cd670e4b81" />
   </head>
-  <body>
-    <header>
-      <div class="brand">
-        <span class="brand-ball" aria-hidden="true"></span>
-        <div><strong>Pokémon Bank</strong></div>
+  <body class="locked">
+    <section id="splash" aria-label="Pokémon Bank sign in">
+      <div class="arena" aria-hidden="true"></div>
+      <template id="wings"><div class="wings" aria-hidden="true"></div></template>
+      <div class="entry">
+        <h1 class="entry-title"><img src="art/splash-title.webp" alt="Pokémon Bank" width="2144" height="412" loading="lazy" /></h1>
+        <div class="login-ball" aria-hidden="true"></div>
+        <form id="login" method="post" action="/api/login">
+          <input name="username" aria-label="Username" placeholder="Username" autocomplete="username" required autocapitalize="none" spellcheck="false" maxlength="64">
+          <input type="password" name="password" aria-label="Password" placeholder="Password" autocomplete="current-password" maxlength="256" required>
+          <button class="primary">Sign in</button>
+          <p id="login-error" role="alert"></p>
+        </form>
       </div>
+      <button id="splash-mute" type="button" aria-label="Mute all sounds" aria-pressed="false" title="Mute all sounds">
+        <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none"
+             stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 9h4l5-4v14l-5-4H3z" fill="currentColor" stroke="none"/>
+          <path class="waves" d="M15 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/>
+          <path class="silenced" d="m16 9 5 6m0-6-5 6"/>
+        </svg>
+      </button>
+    </section>
+    <header class="board-header">
+      <div class="brand"><span class="brand-ball" aria-hidden="true"></span><strong>Pokémon Bank</strong></div>
+      <nav aria-label="Class boards">
+        <select id="period" aria-label="Roster period"></select>
+        <div class="class-rail" id="class-rail">
+          <button class="rail-arrow" id="classes-prev" aria-label="Scroll classes left" hidden>‹</button>
+          <div id="tabs" aria-label="Classes"></div>
+          <button class="rail-arrow" id="classes-next" aria-label="Scroll classes right" hidden>›</button>
+        </div>
+      </nav>
       <div class="tools">
-        <button id="rosters">
-          <svg
-            width="24"
-            height="24"
-            viewBox="0 0 32 32"
-            fill="none"
-            aria-hidden="true"
-          >
-            <g fill="var(--icon-steel-edge)" transform="translate(0 2)">
-              <rect x="12" y="1" width="8" height="28" rx="3" />
-              <rect
-                x="12"
-                y="1"
-                width="8"
-                height="28"
-                rx="3"
-                transform="rotate(45 16 15)"
-              />
-              <rect
-                x="12"
-                y="1"
-                width="8"
-                height="28"
-                rx="3"
-                transform="rotate(90 16 15)"
-              />
-              <rect
-                x="12"
-                y="1"
-                width="8"
-                height="28"
-                rx="3"
-                transform="rotate(135 16 15)"
-              />
-              <circle cx="16" cy="15" r="11" />
-            </g>
-            <g fill="var(--icon-steel)">
-              <rect x="12" y="1" width="8" height="28" rx="3" />
-              <rect
-                x="12"
-                y="1"
-                width="8"
-                height="28"
-                rx="3"
-                transform="rotate(45 16 15)"
-              />
-              <rect
-                x="12"
-                y="1"
-                width="8"
-                height="28"
-                rx="3"
-                transform="rotate(90 16 15)"
-              />
-              <rect
-                x="12"
-                y="1"
-                width="8"
-                height="28"
-                rx="3"
-                transform="rotate(135 16 15)"
-              />
-              <circle cx="16" cy="15" r="11" />
-            </g>
-            <circle cx="16" cy="15" r="6" fill="var(--icon-steel-edge)" />
-            <circle cx="16" cy="14" r="4.5" fill="var(--icon-steel-light)" />
-          </svg>
-          Teacher</button
-        ><button id="full" aria-label="Toggle full screen">Full screen</button>
+        <div class="control-wrap" id="radio">
+          <button class="tool-icon" id="radio-toggle" aria-label="Bank radio" title="Bank radio" aria-expanded="false" aria-controls="radio-panel"><span class="item-art art-radio" aria-hidden="true"></span></button>
+          <section class="control-panel" id="radio-panel" aria-label="Bank radio" hidden>
+            <div class="radio-display" aria-live="polite">
+              <div class="radio-station"><span id="radio-station"></span><span id="radio-status"></span></div>
+              <strong id="radio-title"></strong>
+              <small>Tatamusic</small>
+            </div>
+            <div class="transport">
+              <button id="radio-prev" class="tool-icon" aria-label="Previous song" title="Previous song"><span class="item-art art-previous" aria-hidden="true"></span></button>
+              <button id="radio-play" class="tool-icon" aria-label="Pause radio" title="Pause radio"><span class="item-art art-pause" aria-hidden="true"></span></button>
+              <button id="radio-next" class="tool-icon" aria-label="Next song" title="Next song"><span class="item-art art-next" aria-hidden="true"></span></button>
+            </div>
+            <label class="radio-volume">Music volume<input id="radio-volume" type="range" min="0" max="100"></label>
+          </section>
+        </div>
+        <button class="tool-icon" id="rosters" aria-label="Teacher settings" title="Teacher settings"><span class="item-art art-settings" aria-hidden="true"></span></button>
+        <button class="tool-icon" id="full" aria-label="Toggle full screen" title="Full screen"><span class="item-art art-expand" aria-hidden="true"></span></button>
       </div>
     </header>
-    <nav aria-label="Class boards">
-      <select id="period" aria-label="Roster period"></select>
-      <div id="tabs" aria-label="Classes"></div>
-    </nav>
     <main>
       <section class="classline">
-        <div>
+        <div class="class-heading">
           <h1 id="title">Opening bank…</h1>
-          <div id="meeting"></div>
+          <div class="class-details"><span id="meeting"></span><span id="count"></span></div>
         </div>
         <div class="classmeta">
-          <button id="select-students" aria-expanded="false" aria-controls="group-tools" disabled>Select students</button>
           <div id="pages"></div>
-          <span class="count"
-            ><svg
-              width="24"
-              height="24"
-              viewBox="0 0 32 32"
-              fill="none"
-              aria-hidden="true"
-            >
-              <rect
-                x="1"
-                y="18"
-                width="13"
-                height="12"
-                rx="5"
-                fill="var(--icon-red-edge)"
-              />
-              <rect
-                x="18"
-                y="18"
-                width="13"
-                height="12"
-                rx="5"
-                fill="var(--icon-gold-edge)"
-              />
-              <rect
-                x="1"
-                y="16"
-                width="13"
-                height="12"
-                rx="5"
-                fill="var(--icon-red)"
-              />
-              <rect
-                x="18"
-                y="16"
-                width="13"
-                height="12"
-                rx="5"
-                fill="var(--icon-gold)"
-              />
-              <circle cx="6.5" cy="10.5" r="4.5" fill="var(--icon-red-light)" />
-              <circle
-                cx="25.5"
-                cy="10.5"
-                r="4.5"
-                fill="var(--icon-gold-light)"
-              />
-              <rect
-                x="8"
-                y="16"
-                width="16"
-                height="15"
-                rx="6"
-                fill="var(--icon-blue-edge)"
-              />
-              <rect
-                x="8"
-                y="14"
-                width="16"
-                height="15"
-                rx="6"
-                fill="var(--icon-blue)"
-              />
-              <circle
-                cx="16"
-                cy="7"
-                r="5.5"
-                fill="var(--icon-blue-light)"
-              /></svg
-            ><span id="count"></span
-          ></span>
-        </div>
-        <div id="group-tools" role="group" aria-label="Group point change" hidden>
-          <strong id="selected-count" role="status">0 selected</strong>
-          <button id="select-all">Select whole class</button>
-          <button id="clear-selection">Clear</button>
-          <label>Reason <select id="group-reason"></select></label>
-          <button class="point-button" id="award-group" disabled>+1 point each</button>
+          <div class="selection-tools">
+            <button class="tool-icon select-toggle" id="select-students" aria-label="Select students" title="Select students" aria-pressed="false" aria-controls="group-tools">
+              <span class="item-art art-group" aria-hidden="true"></span><span id="select-label">Select</span>
+            </button>
+            <div id="group-tools" role="group" aria-label="Selected students" hidden>
+              <button class="text-control" id="select-all">Select all</button>
+              <button class="tool-icon" id="award-group" aria-label="Award points" title="Award points" disabled><span class="item-art art-add" aria-hidden="true"></span></button>
+              <button class="tool-icon" id="subtract-group" aria-label="Remove points" title="Remove points" disabled><span class="item-art art-subtract" aria-hidden="true"></span></button>
+            </div>
+          </div>
         </div>
       </section>
       <section id="board" aria-label="Class board"></section>
     </main>
+    <dialog id="group-dialog" aria-labelledby="group-title" aria-describedby="group-target">
+      <form id="group-amount-form">
+        <div class="amount-heading"><span class="item-art art-add" id="group-art" aria-hidden="true"></span>
+          <div><h2 id="group-title">Award points</h2><p id="group-target"></p></div>
+        </div>
+        <label for="group-amount">Points per student</label>
+        <input id="group-amount" name="amount" type="text" inputmode="numeric" pattern="[0-9]+" maxlength="16" required autocomplete="off" autofocus>
+        <p id="group-error" role="alert"></p>
+        <div class="amount-actions"><button type="button" class="text-control" id="cancel-group">Cancel</button><button class="primary" type="submit">Apply</button></div>
+      </form>
+    </dialog>
+    <dialog id="first-password" aria-labelledby="first-password-title">
+      <form class="teacher-form">
+        <h2 id="first-password-title">Choose your password</h2>
+        <label>New password<input name="password" type="password" autocomplete="new-password" minlength="8" maxlength="256" required></label>
+        <p role="alert"></p><button class="primary">Save password</button>
+        <button type="button" id="leave-setup">Sign out</button>
+      </form>
+    </dialog>
     <dialog id="panel" closedby="any" aria-label="Teacher controls">
       <div id="content"></div>
     </dialog>
@@ -201,6 +125,7 @@
         </div>
         <p id="cue"></p>
         <h2 id="winner"></h2>
+        <div id="winner-facts"></div>
         <div class="catch-actions">
           <button class="primary" id="done" hidden>Keep Pokémon</button>
           <button id="reroll" hidden>Re-roll once</button>
@@ -208,9 +133,12 @@
       </div>
     </dialog>
     <div role="status" aria-live="polite" id="toast"></div>
-    <script src="/roster.js" defer></script>
-    <script src="/rewards.js" defer></script>
-    <script src="/catch.js" defer></script>
-    <script src="/app.js" defer></script>
+    <script src="audio.js?v=a5cead83b5" defer></script>
+    <script src="species.js" defer></script>
+    <script src="roster.js?v=a3617749a0" defer></script>
+    <script src="rewards.js" defer></script>
+    <script src="catch.js?v=38ac63f50c" defer></script>
+    <script src="board-controls.js" defer></script>
+    <script src="app.js?v=7570c27173" defer></script>
   </body>
 </html>

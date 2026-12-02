@@ -3,6 +3,7 @@
 import csv
 import io
 import re
+import secrets
 import unicodedata
 import uuid
 from datetime import date
@@ -61,10 +62,10 @@ def import_class(db, data):
         db.execute("UPDATE classes SET visible=1 WHERE id=?", (cid,))
     else:
         cid = db.execute(
-            """INSERT INTO classes(period,title,days,time,status,position)
-               VALUES (?,?,'School class','','Class',
+            """INSERT INTO classes(id,period,title,days,time,status,position)
+               VALUES (?,?,?,'School class','','Class',
                        (SELECT COALESCE(MAX(position),-1)+1 FROM classes WHERE period=?))""",
-            (period, title.strip(), period),
+            (secrets.randbits(46) + (1 << 46), period, title.strip(), period),
         ).lastrowid
     existing = {
         unicodedata.normalize("NFC", m["name"]).casefold()

@@ -47,10 +47,3 @@ function pointButtons() {
   });
   return '<div class="point-buttons" role="group" aria-label="Classroom points">' + buttons.join("") + "</div>";
 }
-
-function updateGroupPointButton() {
-  const reason = state.point_reasons[$("group-reason").value];
-  const button = $("award-group");
-  button.innerHTML = pointBadge(reason.delta) + " " + pointUnit(reason.delta) + " each";
-  button.dataset.delta = reason.delta;
-}

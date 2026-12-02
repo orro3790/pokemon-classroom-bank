@@ -1,0 +1,25 @@
+name = "pokemon-classroom-bank"
+main = "build/worker/worker.py"
+compatibility_date = "2026-12-01"
+compatibility_flags = ["python_workers", "disable_python_external_sdk"]
+workers_dev = true
+preview_urls = false
+
+[assets]
+directory = "./build/assets"
+run_worker_first = ["/api/*"]
+
+[[d1_databases]]
+binding = "AUTH"
+database_name = "pokemon-bank-auth"
+database_id = "b5951861-a031-4270-9d6b-1f9c43036a69"
+
+[[d1_databases]]
+binding = "MATT"
+database_name = "pokemon-bank-matt"
+database_id = "7dc83b10-c102-4772-8502-c9aec8b45eb4"
+
+[[d1_databases]]
+binding = "STEVE"
+database_name = "pokemon-bank-steve"
+database_id = "d570df7b-b6e2-4a13-882d-24ae1e646a71"

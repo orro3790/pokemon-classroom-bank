@@ -18,6 +18,9 @@ let catalog,
   slot = 1,
   page = 0,
   busy = false;
+let teacher = null;
+const advanced = new URL(location.href).searchParams.has("advanced");
+const teacherKey = key => "bank:" + teacher + ":" + key;
 let imported = null,
   toastTimer;
 let selectedPeople = null;
@@ -25,7 +28,7 @@ const activeClass = () => state.classes.find((c) => c.id === classId);
 const student = () => activeClass()?.students.find((s) => s.id === personId);
 const species = (p) => catalog[p.species_id];
 const art = (p, ext) =>
-  "/sprites/" + species(p).id + (p.shiny ? "-shiny" : "") + "." + ext;
+  "sprites/" + species(p).id + (p.shiny ? "-shiny" : "") + "." + ext;
 const habitat = (p) => (p ? species(p).habitat : "meadow");
 const capsule = () => crypto.randomUUID();
 const periodLabel = (value) =>
@@ -67,9 +70,13 @@ async function api(path, data) {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(data),
         };
+  if (teacher && path.startsWith("/api/")) {
+    options.headers = { ...options.headers, "X-Bank-Teacher": teacher };
+  }
   const response = await fetch(path, options);
   const result = await response.json();
   if (!response.ok) {
+    if (response.status === 401 && teacher && path !== "/api/login") location.reload();
     const error = new Error(result.error || "Could not reach the local bank.");
     error.status = response.status;
     throw error;
@@ -116,7 +123,7 @@ function selectClass(id) {
   if (id !== classId) selectedPeople = null;
   classId = id;
   page = 0;
-  localStorage.setItem("fc-class", String(id));
+  localStorage.setItem(teacherKey("fc-class"), String(id));
   renderBoard();
 }
 function boardName(name) {
@@ -131,8 +138,18 @@ function boardName(name) {
 }
 function renderBoard() {
   const c = activeClass();
-  if (!c) return;
+  $("select-students").disabled = !c?.students.length;
+  if (!c) {
+    $("title").textContent = "Your classes";
+    $("count").textContent = $("meeting").textContent = "";
+    $("group-tools").hidden = true;
+    $("board").innerHTML = '<div class="empty-board"><h2>Add your first class</h2><button data-settings>Manage classes</button></div>';
+    document.body.classList.add("no-classes");
+    return;
+  }
+  document.body.classList.remove("no-classes");
   const periods = [...new Set(state.classes.map((c) => c.period))];
+  $("period").hidden = periods.length <= 1;
   $("period").innerHTML = periods
     .map(
       (p) =>
@@ -157,17 +174,17 @@ function renderBoard() {
         esc(other.title + " · " + other.days + " " + other.time) +
         '">' +
         esc(shortName(other.title)) +
-        (other.period === "Demo"
+        (other.period === "Demo" || other.days === "School class"
           ? ""
           : " · " + esc(shortDays[other.days] || other.days)) +
         "</button>",
     )
     .join("");
-  document.body.classList.toggle("one-class", state.classes.length === 1);
+  boardControls.syncTabs();
   $("meeting").textContent =
     c.period === "Demo"
       ? "Fictional class"
-      : periodLabel(c.period) + " · " + c.days + " · " + c.time;
+      : [periodLabel(c.period), c.days === "School class" ? "" : c.days, c.time].filter(Boolean).join(" · ");
   $("title").textContent = c.title;
   $("count").textContent =
     c.students.length +
@@ -208,9 +225,9 @@ function renderBoard() {
           (p
             ? (p.shiny ? "✦ " : "") + esc(species(p).name)
             : "No Pokémon yet") +
-          '</span><span class="coin" title="Market-day balance">' +
-          s.points +
-          '<small>' + (s.points === 1 ? "pt" : "pts") + "</small></span></span></span></button>"
+          '</span><span class="coin" title="Points">' +
+          '<span class="sr-only">Points </span>' + s.points +
+          "</span></span></span></button>"
         );
       })
       .join("") ||
@@ -218,7 +235,7 @@ function renderBoard() {
       (c.status === "Unconfirmed"
         ? "Enrollment to confirm"
         : "No active students") +
-      "</h2><p>Edit this group in the monthly roster, then import the updated CSV.</p><button data-settings>Teacher</button></div>";
+      "</h2><p>Open Teacher to manage this class.</p><button data-settings>Teacher</button></div>";
   if (selectedPeople) {
     const activeIds = new Set(c.students.map((s) => s.id));
     selectedPeople = activeIds.size
@@ -231,15 +248,11 @@ function renderSelection() {
   const size = activeClass().students.length;
   const count = selectedPeople?.size || 0;
   $("select-students").disabled = !size;
-  $("select-students").textContent = selectedPeople
-    ? "Done selecting"
-    : "Select students";
-  $("select-students").setAttribute("aria-expanded", String(!!selectedPeople));
+  $("select-students").setAttribute("aria-pressed", String(!!selectedPeople));
   $("group-tools").hidden = !selectedPeople;
-  $("selected-count").textContent = count + " selected";
-  $("select-all").disabled = count === size;
-  $("clear-selection").disabled = !count;
-  $("award-group").disabled = !count;
+  $("select-students").title = selectedPeople ? "Finish selecting students" : "Select students";
+  $("select-all").textContent = count === size ? "Clear" : "Select all";
+  $("award-group").disabled = $("subtract-group").disabled = !count;
   for (const card of $("board").querySelectorAll("[data-person]")) {
     if (selectedPeople) {
       card.setAttribute("aria-pressed", String(selectedPeople.has(card.dataset.person)));
@@ -250,40 +263,55 @@ function renderSelection() {
 }
 async function savePointAction(storageKey, action) {
   // Reuse the receipt if a connection drops after SQLite commits the award.
+  storageKey = teacherKey(storageKey);
   const previous = JSON.parse(sessionStorage.getItem(storageKey) || "null");
   const payload = JSON.stringify(action);
   const request = previous?.payload === payload ? previous.request : capsule();
   sessionStorage.setItem(storageKey, JSON.stringify({ payload, request }));
   const result = await api("/api/action", { ...action, request });
   sessionStorage.removeItem(storageKey);
+  bankAudio.points(action.amount ?? state.point_reasons[action.reason].delta);
   return result;
 }
-async function awardGroup() {
-  if (!selectedPeople?.size) return;
-  const reasonId = $("group-reason").value;
-  const reason = state.point_reasons[reasonId];
-  $("award-group").disabled = true;
+function openGroupAward(direction) {
+  if (busy || !selectedPeople?.size) return;
+  const removing = direction < 0;
+  const form = $("group-amount-form");
+  form.dataset.direction = String(direction);
+  $("group-title").textContent = removing ? "Remove points" : "Award points";
+  $("group-art").className = "item-art " + (removing ? "art-subtract" : "art-add");
+  $("group-target").textContent = activeClass().title;
+  $("group-error").textContent = "";
+  $("group-amount").setCustomValidity("");
+  $("group-amount").value = "1";
+  $("group-dialog").showModal();
+  $("group-amount").select();
+}
+async function awardGroup(amount) {
+  const form = $("group-amount-form");
+  const submit = form.querySelector('[type="submit"]');
+  submit.disabled = $("cancel-group").disabled = $("group-amount").readOnly = true;
+  $("group-error").textContent = "";
   try {
     const result = await savePointAction("fc-group-award", {
-      kind: "group-point",
-      class_id: classId,
-      people: [...selectedPeople].sort(),
-      reason: reasonId,
+      kind: "group-point", class_id: classId, people: [...selectedPeople].sort(), amount,
     });
+    $("group-dialog").close();
     selectedPeople = null;
     renderSelection();
-    feedback(pointSign(reason.delta) + " " + pointUnit(reason.delta) + " each · " + result.awarded + (result.awarded === 1 ? " student" : " students"));
-    $("select-students").focus();
+    $("select-students").focus({preventScroll: true});
+    feedback(pointSign(amount) + " per student");
+    try { await refreshChanges(result); } catch { feedback("Points saved. Reload to see the balances."); }
   } catch (error) {
-    if (error.status === 400) await refresh();
-    throw error;
+    if (error.status === 400) {
+      $("group-dialog").close();
+      await refresh();
+      feedback(error.message);
+    } else {
+      $("group-error").textContent = "Could not confirm the change. Try Apply again.";
+    }
   } finally {
-    renderSelection();
-  }
-  try {
-    await refresh();
-  } catch {
-    feedback("Points saved. Reopen the board to see the balances.");
+    submit.disabled = $("cancel-group").disabled = $("group-amount").readOnly = false;
   }
 }
 async function refresh() {
@@ -291,6 +319,16 @@ async function refresh() {
   if (!activeClass()) {
     selectedPeople = null;
     classId = state.classes[0]?.id;
+  }
+  renderBoard();
+}
+async function refreshChanges(result) {
+  if (!result?.updates) return refresh();
+  const byId = new Map(result.updates.map(person => [person.id, person]));
+  for (const group of state.classes) {
+    for (const person of group.students) {
+      if (byId.has(person.id)) Object.assign(person, byId.get(person.id));
+    }
   }
   renderBoard();
 }
@@ -331,50 +369,43 @@ function renderTeam() {
       (n === slot) +
       '"><small>' +
       n +
-      (n === s.lead ? " · LEAD" : "") +
       "</small>" +
       (pet
         ? sprite(pet) + "<span>" + esc(species(pet).name) + "</span>"
-        : '<img class="empty-ball" src="/art/ball.png" alt=""><span>Empty</span>') +
+        : '<img class="empty-ball" src="art/ball.png" alt=""><span>Empty</span>') +
       "</button>"
     );
   }).join("");
   let details;
   if (!p) {
     details =
-      '<div class="team-detail"><div class="portrait scenery meadow"><img class="empty-ball" src="/art/ball.png" alt=""></div><div class="detail-text"><div class="eyebrow">Slot ' +
+      '<div class="team-detail"><div class="portrait scenery meadow"><img class="empty-ball" src="art/ball.png" alt=""></div><div class="detail-text"><div class="eyebrow">Slot ' +
       slot +
       '</div><h3>Empty slot</h3><div class="actions"><button class="primary" data-act="catch">Catch a Pokémon</button></div></div></div>';
   } else {
     const name = esc(species(p).name);
     const actions =
-      '<button class="primary" data-act="level">Level up</button>' +
-      (s.lead === slot ? "" : '<button data-act="lead">Make lead</button>') +
-      '<button class="danger" data-act="ask-release">Release</button>';
+      '<button class="level-action" data-act="level">Level up</button>' +
+      '<button class="release-action" data-act="ask-release">Release</button>' +
+      (s.lead === slot ? "" : '<button data-act="lead">Show on board</button>');
     details =
       '<div class="team-detail"><div class="portrait scenery ' +
       habitat(p) +
       '">' +
       sprite(p, true) +
-      '</div><div class="detail-text"><div class="team-level"><strong>Level ' +
-      p.level +
-      "</strong>" + (p.shiny ? "<span>✦ Shiny</span>" : "") +
-      (s.lead === slot ? "<span>Lead</span>" : "") +
-      "</div><h3>" +
-      name +
-      '</h3><div class="actions team-actions">' +
+      '</div><div class="detail-text"><div class="pet-heading"><h3>' + name +
+      '</h3><span class="pet-level"><span class="sr-only">Level </span><span aria-hidden="true">Lv. </span>' + p.level +
+      '</span></div>' + speciesFacts(p) + '<div class="actions team-actions">' +
       actions +
       "</div></div></div>";
   }
   $("content").innerHTML =
     header(activeClass().title + " · " + activeClass().days, s.name) +
-    '<div class="balance"><div class="balance-row"><span class="coin">' +
+    '<div class="balance"><div class="balance-row"><span class="coin" title="Points"><span class="sr-only">Points </span>' +
     s.points +
-    " market-day " +
-    (s.points === 1 ? "point" : "points") +
     '</span><form id="adjust-points"><label for="point-amount">Adjust points</label>' +
     '<input id="point-amount" name="amount" type="text" placeholder="+40 or -5" autocomplete="off" spellcheck="false" required>' +
-    '<button type="submit" class="primary">Apply</button></form></div>' +
+    '<button type="submit">Apply</button></form></div>' +
     pointButtons() +
     "</div>" +
     '<div class="eyebrow">Team · ' +
@@ -385,7 +416,7 @@ function renderTeam() {
     details +
     '<div role="status" id="panel-message"></div>';
 }
-function showSettings() {
+function advancedSettings() {
   imported = null;
   const links = Object.entries(state.roster_links || {})
     .map(
@@ -397,23 +428,66 @@ function showSettings() {
         "</a>",
     )
     .join("");
-  $("content").innerHTML =
-    header("", "Teacher") +
-    '<section class="settings-section setting-row"><h3>' +
-    esc(activeClass().title) +
-    '</h3><button class="primary" data-manage="students">Manage students</button></section>' +
-    renderTabSettings() +
-    classListForm() +
-    '<details class="settings-section"><summary>Monthly roster CSV</summary><p>Import a complete month using the bank’s eight-column format, or download classroom edits for your spreadsheet.</p>' +
+  return (classListForm(true) +
+    '<section class="settings-section"><h3>Monthly roster CSV</h3><p>Import a complete month using the bank’s eight-column format, or download classroom edits for your spreadsheet.</p>' +
     (links ? '<p>' + links + '</p>' : '') +
-    '<label>Choose roster CSV <input type="file" accept=".csv,text/csv" id="csv"></label><p id="import-status" role="status"></p><button class="primary" id="apply" hidden>Apply roster changes</button><div class="actions"><button data-manage="export">Download updated roster</button></div></details>' +
-    '<details class="settings-section"><summary>Evolution levels</summary><p>Level up a creature to evolve it when its family has another stage.</p><form id="levels" class="setting-row"><label>First <input name="first" type="number" min="2" max="99" value="' +
+    '<label>Choose roster CSV <input type="file" accept=".csv,text/csv" id="csv"></label><p id="import-status" role="status"></p><button class="primary" id="apply" hidden>Apply roster changes</button><div class="actions"><button data-manage="export">Download updated roster</button></div></section>' +
+    '<section class="settings-section"><h3>Evolution levels</h3><p>Level up a creature to evolve it when its family has another stage.</p><form id="levels" class="setting-row"><label>First <input name="first" type="number" min="2" max="99" value="' +
     state.settings.first +
     '" required></label><label>Second <input name="second" type="number" min="3" max="100" value="' +
     state.settings.second +
-    '" required></label><button class="primary">Save levels</button></form></details>' +
-    '<section class="settings-section"><div class="setting-row"><h3>Catch animation</h3><button id="preview">Preview shiny catch</button></div></section><div role="status" id="panel-message"></div>';
+    '" required></label><button class="primary">Save levels</button></form></section>' +
+    '<section class="settings-section"><div class="setting-row"><h3>Catch animation</h3><button id="preview">Preview shiny catch</button></div></section><div role="status" id="advanced-message"></div>');
+}
+function soundRow(key, title) {
+  const prefs = bankAudio.settings;
+  return `<div class="audio-row"><label for="${key}-volume">${title}</label>
+    <input id="${key}-volume" aria-label="${title} volume" data-volume="${key}" type="range" min="0" max="100" value="${prefs[key]}" style="--volume:${Number(prefs[key])}%">
+    <label class="mute-control"><input type="checkbox" aria-label="Mute ${title.toLowerCase()}" data-mute="${key}" ${prefs[key+"Muted"] ? "checked" : ""}>Mute</label></div>`;
+}
+function teacherPage(title, body, {home = false, context = ""} = {}) {
+  $("content").innerHTML = `<div class="teacher-screen">
+    <div class="teacher-head">
+      ${home ? "" : '<button class="teacher-back" data-manage="teacher" aria-label="Back to teacher settings">‹ Back</button>'}
+      <div><h2 tabindex="-1">${esc(title)}</h2>${context ? `<p>${esc(context)}</p>` : ""}</div>
+      <button class="close" data-close aria-label="Close">×</button>
+    </div>${body}<div role="status" id="panel-message"></div></div>`;
   showPanel();
+  $("panel").scrollTop = 0;
+  $("content").querySelector("h2").focus({preventScroll: true});
+}
+function showSettings(page = "home") {
+  const c = activeClass();
+  if (page === "add") return teacherPage("Add class", classListForm(false));
+  if (page === "tabs" && c) return teacherPage("Class tabs", renderTabSettings(), {context: c.title});
+  if (page === "advanced" && advanced) return teacherPage("Advanced settings", advancedSettings());
+  if (page === "rename" && c) return teacherPage("Rename class",
+    `<form id="rename-class" class="teacher-form"><label>Class name<input name="title" maxlength="64" value="${esc(c.title)}" required></label>
+    <button class="primary">Save name</button></form>`);
+  if (page === "password") return teacherPage("Change password", `<form id="password" class="teacher-form">
+      <label>Current password<input name="current" type="password" maxlength="256" autocomplete="current-password" required></label>
+      <label>New password<input name="password" type="password" minlength="8" maxlength="256" autocomplete="new-password" required></label>
+      <button class="primary">Save password</button></form>`);
+  teacherPage("Teacher settings", `<div class="teacher-columns">
+    <section class="teacher-class">
+      <h3><span aria-hidden="true" class="item-art art-group"></span>${c ? esc(c.title) : "Classes"}</h3>
+      ${c ? '<button class="primary" data-manage="students">Manage students</button>' : ""}
+      <div class="class-choices">
+        <button ${c ? "" : 'class="primary"'} data-settings-page="add">Add class</button>
+        ${c ? '<button data-settings-page="rename">Rename class</button>' : ""}
+        ${c && state.available.length > 1 ? '<button data-settings-page="tabs">Class tabs</button>' : ""}
+      </div>
+    </section>
+    <section class="teacher-sound">
+      <h3><span aria-hidden="true" class="item-art"></span>Sound</h3>
+      ${soundRow("music", "Music")}${soundRow("effects", "Sound effects")}
+      <label class="mute-control master-mute"><input id="mute-all" type="checkbox" ${bankAudio.settings.allMuted ? "checked" : ""}>Mute all sounds</label>
+    </section>
+    </div><footer class="teacher-footer">
+      <strong>${esc(teacher)}</strong><button data-settings-page="password">Change password</button>
+      ${advanced ? '<button data-settings-page="advanced">Advanced settings</button>' : ""}
+      <a href="credits.html?v=786163fcf8" target="_blank" rel="noopener">Credits</a><button id="logout">Sign out</button>
+    </footer>`, {home: true});
 }
 function requestFor(kind) {
   return { kind, request: capsule(), person: personId, class_id: classId };
@@ -440,7 +514,7 @@ async function adjustPoints(form) {
     });
     form.reset();
     try {
-      await refresh();
+      await refreshChanges(result);
     } catch {
       // The adjustment was committed. Reflect its receipt even when the board read fails.
       for (const c of state.classes) {
@@ -460,7 +534,7 @@ async function adjustPoints(form) {
 async function mutate(kind, reason) {
   const s = student(),
     p = s.pets.find((p) => p.slot === slot);
-  if (localStorage.getItem("fc-pending"))
+  if (localStorage.getItem(teacherKey("fc-pending")))
     throw new Error("Reload the board to finish the open capsule first.");
   const request = requestFor(kind);
   if (kind === "catch") {
@@ -471,7 +545,8 @@ async function mutate(kind, reason) {
   if (kind === "point") request.reason = reason;
   else if (p) request.pet = p.id;
   const result = await api("/api/action", request);
-  await refresh();
+  if (kind === "point") bankAudio.points(state.point_reasons[reason].delta);
+  await refreshChanges(result);
   renderTeam();
   const updated = student().pets.find((p) => p.slot === slot);
   feedback(
@@ -479,7 +554,7 @@ async function mutate(kind, reason) {
       point: kind === "point"
         ? state.point_reasons[reason].label + " · " + pointSign(state.point_reasons[reason].delta) + " " + pointUnit(state.point_reasons[reason].delta)
         : "",
-      lead: "Lead Pokémon changed.",
+      lead: "Board Pokémon changed.",
       release: "Pokémon released.",
       level: result.evolved
         ? "Evolved into " +
@@ -489,13 +564,16 @@ async function mutate(kind, reason) {
     }[kind],
   );
 }
-async function finishDraw() {
+async function finishDraw(keep = false) {
   if ($("done").hidden) return;
-  const pending = localStorage.getItem("fc-pending");
+  const pending = localStorage.getItem(teacherKey("fc-pending"));
+  bankAudio.stopCall();
+  if (keep && pending) bankAudio.keep();
   if (pending) {
-    await refresh();
+    await refreshChanges(revealedChanges);
     renderTeam();
-    localStorage.removeItem("fc-pending");
+    revealedChanges = null;
+    localStorage.removeItem(teacherKey("fc-pending"));
   }
   $("draw").close();
 }
@@ -510,23 +588,33 @@ async function run(task) {
     busy = false;
   }
 }
-$("group-reason").onchange = updateGroupPointButton;
 $("select-students").onclick = () => {
   if (busy) return;
   selectedPeople = selectedPeople ? null : new Set();
   renderSelection();
 };
 $("select-all").onclick = () => {
-  if (busy) return;
-  selectedPeople = new Set(activeClass().students.map((s) => s.id));
+  if (busy || !selectedPeople) return;
+  const students = activeClass().students;
+  selectedPeople = selectedPeople.size === students.length ? new Set() : new Set(students.map(s => s.id));
   renderSelection();
 };
-$("clear-selection").onclick = () => {
-  if (busy) return;
-  selectedPeople.clear();
-  renderSelection();
+$("award-group").onclick = () => openGroupAward(1);
+$("subtract-group").onclick = () => openGroupAward(-1);
+$("cancel-group").onclick = () => $("group-dialog").close();
+$("group-dialog").oncancel = e => { if (busy) e.preventDefault(); };
+$("group-amount").oninput = e => e.target.setCustomValidity("");
+$("group-amount-form").onsubmit = e => {
+  e.preventDefault();
+  const field = $("group-amount");
+  const value = Number(field.value);
+  if (!Number.isSafeInteger(value) || value <= 0) {
+    field.setCustomValidity("Enter a positive whole number.");
+    field.reportValidity();
+    return;
+  }
+  if (selectedPeople?.size) run(() => awardGroup(value * Number(e.target.dataset.direction)));
 };
-$("award-group").onclick = () => run(awardGroup);
 $("period").onchange = (e) => {
   if (busy) {
     e.target.value = activeClass().period;
@@ -536,7 +624,10 @@ $("period").onchange = (e) => {
 };
 $("tabs").onclick = (e) => {
   const b = e.target.closest("[data-class]");
-  if (b && !busy) selectClass(Number(b.dataset.class));
+  if (b && !busy) {
+    selectClass(Number(b.dataset.class));
+    $("tabs").querySelector('[aria-current="true"]')?.focus({preventScroll: true});
+  }
 };
 $("pages").onclick = (e) => {
   const b = e.target.closest("[data-page]");
@@ -545,6 +636,11 @@ $("pages").onclick = (e) => {
     renderBoard();
   }
 };
+$("board").addEventListener("pointerover", e => {
+  const card = e.target.closest(".student");
+  if (e.pointerType !== "mouse" || !card || card.contains(e.relatedTarget) || !card.querySelector(".pet")) return;
+  bankAudio.hover();
+});
 $("board").onclick = (e) => {
   if (busy) return;
   const b = e.target.closest("[data-person]");
@@ -553,8 +649,10 @@ $("board").onclick = (e) => {
     if (selectedPeople.has(id)) selectedPeople.delete(id);
     else selectedPeople.add(id);
     renderSelection();
-  } else if (b) openStudent(b.dataset.person);
-  else if (e.target.closest("[data-settings]")) showSettings();
+  } else if (b) {
+    openStudent(b.dataset.person);
+    bankAudio.openTeam();
+  } else if (e.target.closest("[data-settings]")) showSettings();
 };
 $("rosters").onclick = () => {
   if (!busy) showSettings();
@@ -565,6 +663,12 @@ $("full").onclick = () =>
       ? document.exitFullscreen()
       : document.documentElement.requestFullscreen(),
   );
+document.addEventListener("fullscreenchange", () => {
+  const full = Boolean(document.fullscreenElement);
+  $("full").firstElementChild.className = "item-art " + (full ? "art-contract" : "art-expand");
+  $("full").title = full ? "Exit full screen" : "Full screen";
+  $("full").setAttribute("aria-label", $("full").title);
+});
 $("panel").addEventListener("cancel", (e) => {
   if (busy) e.preventDefault();
 });
@@ -572,14 +676,24 @@ $("draw").addEventListener("cancel", (e) => {
   e.preventDefault();
   run(finishDraw);
 });
-$("done").onclick = () => run(finishDraw);
+$("done").onclick = () => run(() => finishDraw(true));
 $("content").addEventListener("click", (e) => {
   if (e.target.closest("button")?.type === "submit" && e.target.closest("form"))
     return;
   return run(async () => {
     const b = e.target.closest("button");
     if (!b) return;
+    if (b.id === "logout") {
+      await api("/api/logout", {});
+      sessionChanges?.postMessage("changed");
+      location.reload();
+      return;
+    }
     if (b.form && b.type === "submit") return;
+    if (b.dataset.settingsPage) {
+      showSettings(b.dataset.settingsPage);
+      return;
+    }
     if (b.dataset.manage) {
       await handleRosterButton(b);
       return;
@@ -596,19 +710,16 @@ $("content").addEventListener("click", (e) => {
     if (b.dataset.act === "ask-release" || b.dataset.act === "cancel-release") {
       const confirming = b.dataset.act === "ask-release";
       const group = b.closest(".team-actions");
-      const level = group.querySelector(".primary");
+      const level = group.querySelector(".level-action");
       const lead = group.querySelector('[data-act="lead"]');
-      const release = group.querySelector(".danger");
+      const release = group.querySelector(".release-action");
       level.dataset.act = confirming ? "cancel-release" : "level";
       level.textContent = confirming ? "Cancel" : "Level up";
       if (lead) lead.disabled = confirming;
       release.dataset.act = confirming ? "release" : "ask-release";
-      release.textContent = confirming ? "Confirm" : "Release";
-      release.setAttribute(
-        "aria-label",
-        confirming ? "Confirm release" : "Release",
-      );
-      release.focus({ preventScroll: true });
+      release.textContent = confirming ? "Confirm release" : "Release";
+      release.classList.toggle("danger", confirming);
+      (confirming ? level : release).focus({ preventScroll: true });
       return;
     }
     if (b.dataset.act) {
@@ -631,6 +742,15 @@ $("content").addEventListener("click", (e) => {
   });
 });
 $("content").addEventListener("change", (e) => {
+  if (e.target.id === "mute-all") {
+    bankAudio.setAllMuted(e.target.checked, e);
+    renderSplashMute();
+    return;
+  }
+  if (e.target.dataset.mute) {
+    bankAudio.configure(e.target.dataset.mute + "Muted", e.target.checked);
+    return;
+  }
   if (e.target.id === "school-file" || e.target.id === "school-column") {
     const field = e.target;
     run(() => field.id === "school-file" ? readClassListFile(field.form) : fillClassNames(field.form));
@@ -664,6 +784,23 @@ $("content").addEventListener("change", (e) => {
 });
 $("content").addEventListener("submit", (e) => {
   e.preventDefault();
+  if (!busy && e.target.id !== "adjust-points") bankAudio.submit();
+  if (e.target.id === "password" || e.target.id === "rename-class") {
+    const form = e.target;
+    run(async () => {
+      const data = Object.fromEntries(new FormData(form));
+      if (form.id === "password") {
+        await api("/api/password", data);
+        sessionChanges?.postMessage("changed");
+      } else {
+        await api("/api/class/name", { ...data, class_id: classId });
+        await refresh();
+      }
+      showSettings();
+      feedback(form.id === "password" ? "Password changed." : "Class name saved.");
+    });
+    return;
+  }
   if (e.target.id === "class-list") {
     const form = e.target;
     run(() => saveClassList(form));
@@ -702,6 +839,10 @@ $("content").addEventListener("submit", (e) => {
 });
 $("content").addEventListener("input", (e) => {
   const field = e.target;
+  if (field.dataset.volume) {
+    field.style.setProperty("--volume", field.value + "%");
+    bankAudio.configure(field.dataset.volume, Number(field.value));
+  }
   if (field.id !== "point-amount") return;
   field.setCustomValidity("");
   const amount = readPointAmount(field.value);
@@ -711,24 +852,62 @@ $("content").addEventListener("input", (e) => {
     delete field.dataset.delta;
   }
 });
-async function start() {
+const sessionChanges = window.BroadcastChannel ? new BroadcastChannel("bank-session") : null;
+if (sessionChanges) sessionChanges.onmessage = () => location.reload();
+window.addEventListener("pageshow", e => { if (e.persisted) location.reload(); });
+function renderSplashMute() {
+  const button = $("splash-mute");
+  const muted = Boolean(bankAudio.settings.allMuted);
+  button.setAttribute("aria-pressed", String(muted));
+  button.title = muted ? "Unmute all sounds" : "Mute all sounds";
+  button.setAttribute("aria-label", button.title);
+}
+$("splash-mute").onclick = e => {
+  bankAudio.setAllMuted(!bankAudio.settings.allMuted, e);
+  renderSplashMute();
+};
+renderSplashMute();
+function showLogin() {
+  if (!document.querySelector(".wings"))
+    document.querySelector(".arena").after($("wings").content.cloneNode(true));
+}
+async function enter(name, changePassword = false) {
+  teacher = name;
+  if (changePassword) {
+    showLogin();
+    $("first-password").showModal();
+    return;
+  }
+  if (name === "Matt") {
+    for (const key of Object.keys(sessionStorage)) {
+      if (key === "fc-group-award" || key.startsWith("fc-adjust:")) {
+        const scoped = teacherKey(key);
+        if (!sessionStorage.getItem(scoped)) sessionStorage.setItem(scoped, sessionStorage.getItem(key));
+        sessionStorage.removeItem(key);
+      }
+    }
+    for (const key of ["fc-class", "fc-pending"]) {
+      const old = localStorage.getItem(key);
+      if (old !== null && !localStorage.getItem(teacherKey(key))) localStorage.setItem(teacherKey(key), old);
+      localStorage.removeItem(key);
+    }
+  }
   [catalog, state] = await Promise.all([
-    api("/pokedex.json"),
+    api("pokedex.json"),
     api("/api/board"),
   ]);
-  $("group-reason").replaceChildren(...Object.entries(state.point_reasons).map(
-    ([id, reason]) => new Option(pointSign(reason.delta) + " · " + reason.label, id),
-  ));
-  updateGroupPointButton();
-  classId = Number(localStorage.getItem("fc-class"));
+  document.body.classList.remove("locked");
+  $("splash").hidden = true;
+  bankAudio.setScene("board");
+  classId = Number(localStorage.getItem(teacherKey("fc-class")));
   if (!activeClass()) classId = state.classes[0]?.id;
   renderBoard();
-  const pending = localStorage.getItem("fc-pending");
+  const pending = localStorage.getItem(teacherKey("fc-pending"));
   if (pending) {
     const request = JSON.parse(pending);
     const c = state.classes.find((c) => c.id === request.class_id);
     if (!c?.students.some((s) => s.id === request.person)) {
-      localStorage.removeItem("fc-pending");
+      localStorage.removeItem(teacherKey("fc-pending"));
       return;
     }
     selectClass(c.id);
@@ -738,4 +917,42 @@ async function start() {
     await run(() => catchShow(request));
   }
 }
-start().catch((error) => feedback(error.message));
+$("login").onsubmit = async e => {
+  e.preventDefault();
+  const form = e.target, button = form.querySelector("button");
+  if (button.disabled) return;
+  button.disabled = true;
+  bankAudio.submit();
+  $("login-error").textContent = "";
+  try {
+    const result = await api("/api/login", Object.fromEntries(new FormData(form)));
+    form.reset();
+    sessionChanges?.postMessage("changed");
+    await enter(result.teacher, result.change_password);
+  } catch (error) {
+    $("login-error").textContent = error.message;
+  } finally {
+    button.disabled = false;
+  }
+};
+async function start() {
+  const {teacher: name, change_password} = await api("/api/session");
+  if (name) await enter(name, change_password);
+  else showLogin();
+}
+$("first-password").addEventListener("cancel", event => event.preventDefault());
+$("leave-setup").onclick = async () => { await api("/api/logout", {}); location.reload(); };
+$("first-password").querySelector("form").onsubmit = async event => {
+  event.preventDefault();
+  const form = event.target, save = form.querySelector(".primary"), error = form.querySelector('[role="alert"]');
+  if (save.disabled) return;
+  save.disabled = true;
+  try {
+    await api("/api/password", {password: form.elements.password.value});
+    form.reset();
+    sessionChanges?.postMessage("changed");
+    location.reload();
+  } catch (failure) { error.textContent = failure.message; }
+  finally { save.disabled = false; }
+};
+start().catch(() => { showLogin(); $("login-error").textContent = "Could not open the bank. Try again."; });

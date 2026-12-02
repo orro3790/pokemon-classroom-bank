@@ -4,10 +4,13 @@ let editingPerson = null;
 let rosterStudents = [];
 let addId = null;
 
-function classListForm() {
+function classListForm(advanced) {
+  if (!advanced) return `<form id="class-list"><label>Class name<input name="title" maxlength="64" required></label>
+    <label>Student names<textarea name="names" rows="4" placeholder="One name per line"></textarea></label>
+    <button class="primary">Save class</button></form>`;
   const now = new Date();
   const month = now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0");
-  return `<details class="settings-section"><summary>Import a class list</summary>
+  return `<section class="settings-section"><h3>Import a class list</h3>
     <form id="class-list">
       <div class="class-list-fields">
         <label>Class name<input name="title" maxlength="64" placeholder="Grade 4A" required></label>
@@ -18,7 +21,7 @@ function classListForm() {
       <label>Student names<textarea name="names" rows="5" placeholder="One name per line"></textarea></label>
       <p>Type or paste names, or load them from a file above. Saving adds new names to this class. You can also start with an empty class.</p>
       <button class="primary">Save class</button>
-    </form></details>`;
+    </form></section>`;
 }
 
 async function readClassListFile(form) {
@@ -112,8 +115,7 @@ function rosterRow(s) {
 }
 function renderRoster() {
   const inactive = rosterStudents.filter((s) => !s.active);
-  $("content").innerHTML =
-    header(activeClass().title + " · " + activeClass().days, "Students") +
+  teacherPage("Manage students",
     '<form id="new-student" class="new-student">' +
     nameInputs() +
     '<button class="primary">Add student</button></form>' +
@@ -124,13 +126,10 @@ function renderRoster() {
       .join("") +
     "</div>" +
     (inactive.length
-      ? '<details class="removed"><summary>Removed students (' +
-        inactive.length +
-        ")</summary>" +
+      ? '<section class="removed"><h3>Removed students</h3>' +
         inactive.map(rosterRow).join("") +
-        "</details>"
-      : "") +
-    '<div class="actions"><button data-manage="teacher">Back to Teacher</button></div><div role="status" id="panel-message"></div>';
+        "</section>"
+      : ""), { context: activeClass().title });
 }
 async function rosterChange(kind, person, name) {
   await api("/api/roster/edit", { class_id: classId, kind, person, name });
@@ -162,7 +161,6 @@ async function handleRosterButton(button) {
     renderRoster();
     const input = $("content").querySelector(".rename-form input");
     if (input) {
-      input.closest("details")?.setAttribute("open", "");
       input.focus();
       input.select();
     }
@@ -181,7 +179,7 @@ async function handleRosterButton(button) {
     setTimeout(() => URL.revokeObjectURL(url), 20000);
   }
   if (action === "add-tab") {
-    const id = Number($("available-class").value);
+    const id = Number(button.dataset.classId);
     await api("/api/tabs", { class_id: id, show: true });
     await refresh();
     selectClass(id);
@@ -199,24 +197,13 @@ function renderTabSettings() {
     (c) => !state.classes.some((v) => v.id === c.id),
   );
   return (
-    '<details class="settings-section"><summary>Class tabs</summary><div class="setting-row">' +
-    (available.length
-      ? '<select id="available-class" aria-label="Class to show">' +
-        available
-          .map(
-            (c) =>
-              '<option value="' +
-              c.id +
-              '">' +
-              esc(periodLabel(c.period) + " · " + c.title + " · " + c.days) +
-              "</option>",
-          )
-          .join("") +
-        '</select><button data-manage="add-tab">Open class</button>'
-      : "") +
+    '<div class="tab-settings">' +
     (state.classes.length > 1
       ? '<button data-manage="hide-tab">Hide this class tab</button>'
       : "") +
-    "</div></details>"
+    (available.length ? '<h3>Open a class tab</h3>' + available.map(c =>
+      `<button data-manage="add-tab" data-class-id="${c.id}">${esc(c.title)}<small>${esc(periodLabel(c.period) + " · " + c.days)}</small></button>`
+    ).join("") : "") +
+    "</div>"
   );
 }

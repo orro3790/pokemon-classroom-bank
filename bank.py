@@ -10,14 +10,9 @@ import sqlite3
 import uuid
 from pathlib import Path
 
+from bank_catalog import PILOT_CATALOG, POKEDEX
+
 ROOT = Path(__file__).resolve().parent
-PILOT_CATALOG = json.loads((ROOT / "public/catalog.json").read_text(encoding="utf-8"))
-POKEDEX = {
-    int(k): v
-    for k, v in json.loads(
-        (ROOT / "public/pokedex.json").read_text(encoding="utf-8")
-    ).items()
-}
 ALL_SPECIES = tuple(POKEDEX)
 STARTERS = tuple(n for n, entry in POKEDEX.items() if not entry["parent"])
 POINT_REASONS = {
@@ -104,7 +99,7 @@ def new_pet(db, person, slot, starter=False, *, exclude_species=None):
     return pet
 
 
-def initialize(path):
+def initialize(path, *, practice=True):
     path.parent.mkdir(parents=True, exist_ok=True)
     with connect(path) as db:
         db.executescript(SCHEMA)
@@ -121,7 +116,9 @@ def initialize(path):
                 )
         if db.execute("SELECT 1 FROM pets WHERE species_id IS NULL").fetchone():
             raise ValueError("An existing Pokémon could not be matched to the Pokédex.")
-        if not db.execute("SELECT 1 FROM classes WHERE period='Demo'").fetchone():
+        if 'display_title' not in {r['name'] for r in db.execute('PRAGMA table_info(classes)')}:
+            db.execute('ALTER TABLE classes ADD COLUMN display_title TEXT')
+        if practice and not db.execute("SELECT 1 FROM classes WHERE period='Demo'").fetchone():
             c = db.execute(
                 "INSERT INTO classes(period,title,days,time,status,position) VALUES('Demo','Meadow Club','Sample class','','Class',0)"
             )
@@ -142,6 +139,8 @@ def board(db):
             "SELECT * FROM classes WHERE visible=1 ORDER BY period,position,id"
         )
     ]
+    for c in available:
+        c['title'] = c.pop('display_title') or c['title']
     pins = {r[0] for r in db.execute("SELECT class_id FROM board_tabs")}
     selected = [c for c in available if c["id"] in pins] if pins else available
     classes = [dict(c, students=[]) for c in (selected or available[:1])]
@@ -356,16 +355,6 @@ def award_points(db, action):
     people = (
         action.get("people") if action["kind"] == "group-point" else [action.get("person")]
     )
-    if (
-        not isinstance(people, list)
-        or not people
-        or not all(isinstance(person, str) and person for person in people)
-        or len(set(people)) != len(people)
-    ):
-        raise ValueError("Select one or more students from this class.")
-    reason = POINT_REASONS.get(action.get("reason", "participation"))
-    if reason is None:
-        raise ValueError("Choose a classroom point reason.")
     active = {
         row[0]
         for row in db.execute(
@@ -374,9 +363,27 @@ def award_points(db, action):
             (action.get("class_id"),),
         )
     }
+    whole_class = action["kind"] == "group-point" and action.get("whole_class") is True
+    if whole_class:
+        people = sorted(active)
+    if (
+        not isinstance(people, list)
+        or not people
+        or not all(isinstance(person, str) and person for person in people)
+        or len(set(people)) != len(people)
+    ):
+        raise ValueError("Select one or more students from this class.")
     if not active.issuperset(people):
         raise ValueError("The class roster changed. Check your selection and try again.")
-    delta = reason["delta"]
+    if whole_class or (action["kind"] == "group-point" and "amount" in action):
+        delta = action.get("amount")
+        if type(delta) is not int or not 0 < abs(delta) <= MAX_POINTS:
+            raise ValueError("Enter a nonzero whole number.")
+    else:
+        reason = POINT_REASONS.get(action.get("reason", "participation"))
+        if reason is None:
+            raise ValueError("Choose a classroom point reason.")
+        delta = reason["delta"]
     updated = db.executemany(
         """UPDATE people SET points=points+:delta
            WHERE id=:person AND points+:delta BETWEEN -:limit AND :limit""",

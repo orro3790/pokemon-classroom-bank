@@ -3,9 +3,11 @@
 import argparse
 import csv
 import json
+import getpass
+from http.cookiejar import CookieJar
 from pathlib import Path
 from urllib.error import HTTPError, URLError
-from urllib.request import Request, urlopen
+from urllib.request import Request, build_opener, HTTPCookieProcessor
 
 from roster import roster_column
 
@@ -19,6 +21,7 @@ def main():
     parser.add_argument("--class-name", help="class to create or add to")
     parser.add_argument("--period", help="filing month, YYYY-MM (default: this month)")
     parser.add_argument("--port", type=int, default=8765, help="local board port")
+    parser.add_argument("--teacher", choices=["Joy", "Matt", "Steve"], default="Matt")
     args = parser.parse_args()
 
     try:
@@ -44,8 +47,17 @@ def main():
             data=json.dumps(data).encode(),
             headers={"Content-Type": "application/json"},
         )
-        with urlopen(request, timeout=30) as response:
-            result = json.load(response)
+        client = build_opener(HTTPCookieProcessor(CookieJar()))
+        base = f"http://127.0.0.1:{args.port}/api/"
+        headers = {"Content-Type": "application/json"}
+        credentials = {"username": args.teacher, "password": getpass.getpass("Local bank password: ")}
+        client.open(Request(base + "login", json.dumps(credentials).encode(), headers), timeout=30).close()
+        try:
+            with client.open(request, timeout=30) as response:
+                result = json.load(response)
+        finally:
+            client.open(Request(base + "logout", b"{}", headers), timeout=30).close()
+
     except HTTPError as error:
         raise SystemExit(json.load(error).get("error", str(error))) from error
     except URLError as error:
