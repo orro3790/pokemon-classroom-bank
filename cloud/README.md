@@ -1,6 +1,6 @@
 # Hosted classroom bank
 
-Workers serves the versioned artwork and audio directly as static assets. The Python Worker handles only `/api/*`. Matt and Steve each have a D1 database with the same relational tables as their local bank. A third D1 database holds salted password digests, login throttling and expiring sessions. The installed Worker has no Joy account or default public password.
+Workers serves versioned artwork and audio directly as static assets. The Python Worker handles the sign-in shell and `/api/*`. An HTTP visit redirects to HTTPS before showing the sign-in form. Matt and Steve each have a D1 database with the same relational tables as their local bank. A third D1 database holds salted password digests, login throttling and expiring sessions. The installed Worker has no Joy account or default public password.
 
 ## Build and run
 

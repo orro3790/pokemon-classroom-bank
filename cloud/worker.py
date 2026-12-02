@@ -59,6 +59,12 @@ class Default(WorkerEntrypoint):
     async def handle(self, request):
         url = urlsplit(request.url)
         path = url.path
+        if url.scheme != "https" and url.hostname not in ("127.0.0.1", "localhost", "::1"):
+            if request.method not in ("GET", "HEAD"):
+                return reply({"error":"Open the bank using HTTPS."}, 403)
+            return Response("", status=308, headers={"Location":url._replace(scheme="https").geturl(),"Cache-Control":"no-store"})
+        if path in ("/", "/index.html") and request.method in ("GET","HEAD"):
+            return await self.env.ASSETS.fetch(request.url)
         if path == "/api/health":
             return reply({"app":"eie-creature-bank","edition":2,"storage":"D1"})
         writing = request.method == "POST"

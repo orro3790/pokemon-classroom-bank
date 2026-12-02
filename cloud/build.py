@@ -48,6 +48,7 @@ html=(ROOT/"public/index.html").read_text(encoding="utf8").replace("__ASSET_BASE
 (assets/"_headers").write_text("""/*
   X-Content-Type-Options: nosniff
   Referrer-Policy: same-origin
+  Strict-Transport-Security: max-age=31536000
   X-Frame-Options: DENY
   Content-Security-Policy: default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'
 /
