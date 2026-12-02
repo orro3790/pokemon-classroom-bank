@@ -92,8 +92,8 @@
   --action-fill: #f7f7f5;
   --action-edge: #d1d1ce;
   --action-text: #292b2c;
-  --points-positive: #378508;
-  --points-negative: #bf2936;
+  --points-positive: var(--palette-green);
+  --points-negative: var(--palette-red);
   --mono: Nunito, NanumSquareRound, sans-serif;
   --muted: #575757;
 }
@@ -143,7 +143,6 @@ button.primary, button.danger {
 .danger, button[data-manage="withdraw"] { --action-fill: var(--palette-red); --action-edge: var(--palette-red-edge); }
 .point-sign { color: var(--points-positive); }
 [data-delta^="-"] .point-sign { color: var(--points-negative); }
-.point-buttons svg { filter: grayscale(1); }
 button:focus-visible,
 select:focus-visible,
 input:focus-visible {
