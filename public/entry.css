@@ -70,8 +70,11 @@
 }
 #login input::placeholder { color: #475b65; opacity: 1; }
 #login button { justify-self: center; min-width: 7.5em; margin-top: .12em; padding: .42em .95em; }
-#splash-mute {
+.splash-sound {
   position: fixed; right: max(1.65vw, 14px); bottom: max(2.3dvh, 14px);
+  display: flex; align-items: stretch; gap: .5em;
+}
+#splash-mute {
   display: grid; place-items: center; padding: .5em; min-width: 46px; min-height: 44px;
   --action-fill: #f4af08; --action-edge: #d99500; --action-text: white;
 }

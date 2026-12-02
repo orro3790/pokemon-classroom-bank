@@ -11,7 +11,7 @@ const bankAudio = (() => {
   try { saved = JSON.parse(localStorage.getItem("bank-audio")); } catch {}
   const settings = { ...defaults, ...saved };
   if (!tracks.some(track => track.id === settings.station)) settings.station = tracks[0].id;
-  let ctx, music, effects, player, scene = "title", currentTrack;
+  let ctx, music, effects, player, scene, currentTrack, playBlocked = false;
   let inCatch = false, generation = 0;
   let hoverBuffer, hoverVoice;
   const sounds = new Map(), playing = new Set();
@@ -26,29 +26,35 @@ const bankAudio = (() => {
     effects.gain.value = level("effects");
   }
   const notify = () => document.dispatchEvent(new Event("bank-audio-change"));
+  const wantsMusic = () => scene && !document.hidden && level("music") > 0 && (scene !== "board" || !settings.radioPaused);
+  const needsGesture = () => Boolean(wantsMusic() && ctx && (playBlocked || ctx.state === "suspended"));
   function radioStatus() {
     if (settings.allMuted) return "All muted";
     if (!level("music")) return "Music muted";
     if (settings.radioPaused) return "Paused";
+    if (needsGesture()) return "Press play";
     if (!player || ctx.state !== "running") return "Ready";
     if (player.error) return "Unavailable";
     return player.paused || player.readyState < 3 ? "Ready" : "Playing";
   }
   function updateMusic() {
-    if (!ctx) return;
-    gains();
-    if (!level("music") || document.hidden || (scene === "board" && settings.radioPaused)) { player.pause(); return; }
+    if (!wantsMusic()) { player.pause(); return; }
     const track = scene === "board" ? "radio-" + settings.station : "title";
     if (currentTrack !== track) {
       player.src = "audio/" + track + ".ogg";
       currentTrack = track;
+      playBlocked = false;
     }
-    if (player.paused) player.play().catch(notify);
+    if (player.paused) player.play().catch(error => {
+      if (track !== currentTrack || !player.paused) return;
+      playBlocked = error.name === "NotAllowedError";
+      notify();
+    });
   }
   function setScene(value) {
     scene = value;
-    updateMusic();
-    warm();
+    syncAudio();
+    notify();
   }
   function buffer(url) {
     if (!sounds.has(url)) {
@@ -61,14 +67,14 @@ const bankAudio = (() => {
     return sounds.get(url);
   }
   function warm() {
-    if (ctx && level("effects") && !hoverBuffer)
+    if (ctx && scene === "board" && level("effects") && !hoverBuffer)
       buffer("audio/hover.ogg").then(data => { hoverBuffer = data; });
     if (ctx && inCatch && level("effects"))
       for (const cue of ["flare", "reel", "victory"]) buffer("audio/" + cue + ".ogg");
   }
-  function unlock(event) {
-    if (!event.isTrusted || (event.type !== "click" && event.target.closest?.("#splash-mute"))) return;
-    if (!ctx) {
+  function syncAudio(gesture = false) {
+    const start = wantsMusic() || (gesture && !document.hidden && level("effects") > 0);
+    if (start && !ctx) {
       const Audio = window.AudioContext || window.webkitAudioContext;
       if (!Audio) return;
       ctx = new Audio();
@@ -76,27 +82,31 @@ const bankAudio = (() => {
       effects = ctx.createGain(); effects.connect(ctx.destination);
       player = new window.Audio();
       player.loop = true;
-      for (const event of ["playing", "pause", "waiting", "error"]) player.addEventListener(event, notify);
+      player.addEventListener("playing", () => { playBlocked = false; notify(); });
+      for (const event of ["pause", "waiting", "error"]) player.addEventListener(event, notify);
       ctx.addEventListener("statechange", notify);
       ctx.createMediaElementSource(player).connect(music);
     }
-    if (ctx.state !== "running") ctx.resume().catch(() => {});
-    updateMusic();
-    warm();
-  }
-  document.addEventListener("pointerdown", unlock, {capture: true});
-  document.addEventListener("keydown", unlock, {capture: true});
-  document.addEventListener("visibilitychange", () => {
     if (!ctx) return;
-    if (document.hidden) ctx.suspend().catch(() => {});
-    else if (navigator.userActivation.hasBeenActive) ctx.resume().catch(() => {});
+    if (start && ctx.state !== "running") ctx.resume().catch(notify);
+    gains();
     updateMusic();
+    if (!document.hidden) warm();
+  }
+  for (const type of ["pointerdown", "keydown", "click"]) {
+    document.addEventListener(type, event => {
+      if (event.isTrusted && !event.target.closest?.("#splash-mute, #splash-play, #radio-play"))
+        syncAudio(true);
+    }, {capture: true});
+  }
+  document.addEventListener("visibilitychange", () => {
+    if (ctx && document.hidden) ctx.suspend().catch(() => {});
+    syncAudio(Boolean(navigator.userActivation?.hasBeenActive));
   });
   function configure(key, value) {
     settings[key] = value;
     try { localStorage.setItem("bank-audio", JSON.stringify(settings)); } catch {}
-    updateMusic();
-    warm();
+    syncAudio(true);
     notify();
   }
   function startSource(source, bus, at) {
@@ -179,12 +189,12 @@ const bankAudio = (() => {
     if (recording) play(recording, Math.max(at, ctx.currentTime), .8);
     else call(id, Math.max(at, ctx.currentTime));
   }
-  function setAllMuted(value, event) {
+  function setAllMuted(value) {
     configure("allMuted", value);
-    if (!value && !ctx && event) unlock(event);
   }
   return {
-    tracks, radioStatus, settings, configure, setAllMuted, setScene, begin, reel, prepareCall, reveal, stopCall,
+    tracks, radioStatus, needsGesture, startMusic: () => syncAudio(true),
+    settings, configure, setAllMuted, setScene, begin, reel, prepareCall, reveal, stopCall,
     capsule: () => cue("flare", .79),
     hover,
     keep: () => cue("keep", .54, .75),

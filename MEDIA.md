@@ -2,7 +2,7 @@
 
 ## What plays
 
-After the first gesture, the sign-in screen plays alex-morgan’s *Video Game Pixel Chiptune Music*. Signing in switches to the selected Tatamusic recording. The radio repeats that song until the teacher changes stations. Each file loads on demand. The board drops in volume during a catch. The capsule release layers two stock recordings. The first 18 silhouettes pass at 42 ms each, with a soft rim click every third step. The reel slows over its final steps. Level Up 08 starts as the winning Pokémon appears. Its melody settles into a tail as the species call starts about 1.65 seconds later. Opening a student’s team plays UI Sound 73. Sign-in and ordinary form submissions play UI Sound 70. Point actions play their own sound once the server confirms the change, once per award regardless of class size.
+The sign-in screen plays alex-morgan’s *Video Game Pixel Chiptune Music*. Signing in switches to the selected Tatamusic recording. The radio repeats that song until the teacher changes stations. Each file loads on demand. The board drops in volume during a catch. The capsule release layers two stock recordings. The first 18 silhouettes pass at 42 ms each, with a soft rim click every third step. The reel slows over its final steps. Level Up 08 starts as the winning Pokémon appears. Its melody settles into a tail as the species call starts about 1.65 seconds later. Opening a student’s team plays UI Sound 73. Sign-in and ordinary form submissions play UI Sound 70. Point actions play their own sound once the server confirms the change, once per award regardless of class size.
 
 | Installed audio | Download and size in bytes | Local version and permission |
 | --- | --- | --- |
@@ -22,7 +22,7 @@ After the first gesture, the sign-in screen plays alex-morgan’s *Video Game Pi
 
 Pixabay allows incorporating the recordings into a creative work and prohibits standalone redistribution. The app includes audio credits in Teacher settings. Its bundled recordings are served locally. [License](https://pixabay.com/service/license-summary/) · [Pixabay FAQ](https://pixabay.com/service/faq/)
 
-The bottom-right splash button mutes both buses and remembers the choice. Teacher settings expose the same master switch plus separate music and effects volume and mute controls. Unmuting the master restores those individual settings. A fresh page waits for a user gesture. The board suspends audio while the tab is hidden.
+The bottom-right splash button mutes both buses and remembers the choice. Teacher settings expose the same master switch plus separate music and effects volume and mute controls. Unmuting the master restores those individual settings. The sign-in screen and a restored roster try to play their own music on arrival. If the browser requires interaction, use Play music, the radio’s play button, or the sign-in form. The board suspends audio while the tab is hidden.
 
 A teacher with an independently cleared recording can put it in `cleared-cries/<national-dex-number>.ogg` beside the bank database and restart the server. Use an audio encoding supported by the classroom browser, such as Ogg Vorbis. Once a catch is saved, the reel can load the winning recording for the reveal. It plays through the effects volume control. If the file is missing, times out or fails to decode, the original call plays. Muting effects silences both paths. The local installation ships with the synthesized calls.
 

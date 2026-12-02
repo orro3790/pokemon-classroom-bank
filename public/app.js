@@ -743,8 +743,7 @@ $("content").addEventListener("click", (e) => {
 });
 $("content").addEventListener("change", (e) => {
   if (e.target.id === "mute-all") {
-    bankAudio.setAllMuted(e.target.checked, e);
-    renderSplashMute();
+    bankAudio.setAllMuted(e.target.checked);
     return;
   }
   if (e.target.dataset.mute) {
@@ -855,19 +854,20 @@ $("content").addEventListener("input", (e) => {
 const sessionChanges = window.BroadcastChannel ? new BroadcastChannel("bank-session") : null;
 if (sessionChanges) sessionChanges.onmessage = () => location.reload();
 window.addEventListener("pageshow", e => { if (e.persisted) location.reload(); });
-function renderSplashMute() {
+function renderSplashSound() {
   const button = $("splash-mute");
   const muted = Boolean(bankAudio.settings.allMuted);
   button.setAttribute("aria-pressed", String(muted));
   button.title = muted ? "Unmute all sounds" : "Mute all sounds";
   button.setAttribute("aria-label", button.title);
+  $("splash-play").hidden = !bankAudio.needsGesture();
 }
-$("splash-mute").onclick = e => {
-  bankAudio.setAllMuted(!bankAudio.settings.allMuted, e);
-  renderSplashMute();
-};
-renderSplashMute();
+$("splash-mute").onclick = () => bankAudio.setAllMuted(!bankAudio.settings.allMuted);
+$("splash-play").onclick = bankAudio.startMusic;
+document.addEventListener("bank-audio-change", renderSplashSound);
+renderSplashSound();
 function showLogin() {
+  bankAudio.setScene("title");
   if (!document.querySelector(".wings"))
     document.querySelector(".arena").after($("wings").content.cloneNode(true));
 }
@@ -951,7 +951,10 @@ $("first-password").querySelector("form").onsubmit = async event => {
     await api("/api/password", {password: form.elements.password.value});
     form.reset();
     sessionChanges?.postMessage("changed");
-    location.reload();
+    try {
+      await enter(teacher);
+      $("first-password").close();
+    } catch { location.reload(); }
   } catch (failure) { error.textContent = failure.message; }
   finally { save.disabled = false; }
 };

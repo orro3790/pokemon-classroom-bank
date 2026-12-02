@@ -67,13 +67,17 @@ const boardControls = (() => {
     get("radio-status").textContent = bankAudio.radioStatus();
     get("radio-volume").value = settings.music;
     const play = get("radio-play");
-    play.firstElementChild.className = "item-art " + (settings.radioPaused ? "art-play" : "art-pause");
-    play.title = settings.radioPaused ? "Play radio" : "Pause radio";
+    const showPlay = settings.radioPaused || bankAudio.needsGesture();
+    play.firstElementChild.className = "item-art " + (showPlay ? "art-play" : "art-pause");
+    play.title = showPlay ? "Play radio" : "Pause radio";
     play.setAttribute("aria-label", play.title);
   }
   get("radio-prev").onclick = () => tune(-1);
   get("radio-next").onclick = () => tune(1);
-  get("radio-play").onclick = () => bankAudio.configure("radioPaused", !settings.radioPaused);
+  get("radio-play").onclick = () => {
+    if (bankAudio.needsGesture()) bankAudio.startMusic();
+    else bankAudio.configure("radioPaused", !settings.radioPaused);
+  };
   get("radio-volume").oninput = e => bankAudio.configure("music", Number(e.target.value));
   document.addEventListener("bank-audio-change", renderRadio);
   renderRadio();

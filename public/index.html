@@ -8,7 +8,7 @@
     <title>Pokémon Bank · EiE</title>
     <link rel="icon" href="field.png" />
     <link rel="stylesheet" href="style.css?v=6120f9b91f" />
-    <link rel="stylesheet" href="entry.css?v=44adf0af0a" />
+    <link rel="stylesheet" href="entry.css?v=5674935728" />
   </head>
   <body class="locked">
     <section id="splash" aria-label="Pokémon Bank sign in">
@@ -24,14 +24,17 @@
           <p id="login-error" role="alert"></p>
         </form>
       </div>
-      <button id="splash-mute" type="button" aria-label="Mute all sounds" aria-pressed="false" title="Mute all sounds">
-        <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none"
-             stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M3 9h4l5-4v14l-5-4H3z" fill="currentColor" stroke="none"/>
-          <path class="waves" d="M15 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/>
-          <path class="silenced" d="m16 9 5 6m0-6-5 6"/>
-        </svg>
-      </button>
+      <div class="splash-sound">
+        <button id="splash-play" type="button" hidden>Play music</button>
+        <button id="splash-mute" type="button" aria-label="Mute all sounds" aria-pressed="false" title="Mute all sounds">
+          <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none"
+               stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 9h4l5-4v14l-5-4H3z" fill="currentColor" stroke="none"/>
+            <path class="waves" d="M15 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/>
+            <path class="silenced" d="m16 9 5 6m0-6-5 6"/>
+          </svg>
+        </button>
+      </div>
     </section>
     <header class="board-header">
       <div class="brand"><span class="brand-ball" aria-hidden="true"></span><strong>Pokémon Bank</strong></div>
@@ -136,12 +139,12 @@
       </div>
     </dialog>
     <div role="status" aria-live="polite" id="toast"></div>
-    <script src="audio.js?v=a5cead83b5" defer></script>
+    <script src="audio.js?v=0b2fd12913" defer></script>
     <script src="species.js" defer></script>
     <script src="roster.js?v=a3617749a0" defer></script>
     <script src="rewards.js" defer></script>
     <script src="catch.js?v=38ac63f50c" defer></script>
-    <script src="board-controls.js" defer></script>
-    <script src="app.js?v=13e4f25d7c" defer></script>
+    <script src="board-controls.js?v=7fb6446e8a" defer></script>
+    <script src="app.js?v=a61117dffd" defer></script>
   </body>
 </html>
