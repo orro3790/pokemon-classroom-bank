@@ -253,6 +253,8 @@ function renderSelection() {
   $("select-students").title = selectedPeople ? "Finish selecting students" : "Select students";
   $("select-all").textContent = count === size ? "Clear" : "Select all";
   $("award-group").disabled = $("subtract-group").disabled = !count;
+  $("open-trade").disabled = count !== 2;
+  $("open-trade").title = count === 2 ? "Trade Pokémon" : "Select two students to trade";
   for (const card of $("board").querySelectorAll("[data-person]")) {
     if (selectedPeople) {
       card.setAttribute("aria-pressed", String(selectedPeople.has(card.dataset.person)));
@@ -261,8 +263,8 @@ function renderSelection() {
     }
   }
 }
-async function savePointAction(storageKey, action) {
-  // Reuse the receipt if a connection drops after SQLite commits the award.
+async function saveBoardAction(storageKey, action) {
+  // Reuse the receipt if the connection drops after the bank commits the change.
   storageKey = teacherKey(storageKey);
   const previous = JSON.parse(sessionStorage.getItem(storageKey) || "null");
   const payload = JSON.stringify(action);
@@ -270,6 +272,10 @@ async function savePointAction(storageKey, action) {
   sessionStorage.setItem(storageKey, JSON.stringify({ payload, request }));
   const result = await api("/api/action", { ...action, request });
   sessionStorage.removeItem(storageKey);
+  return result;
+}
+async function savePointAction(storageKey, action) {
+  const result = await saveBoardAction(storageKey, action);
   bankAudio.points(action.amount ?? state.point_reasons[action.reason].delta);
   return result;
 }
@@ -601,6 +607,66 @@ $("select-all").onclick = () => {
 };
 $("award-group").onclick = () => openGroupAward(1);
 $("subtract-group").onclick = () => openGroupAward(-1);
+$("open-trade").onclick = () => {
+  if (busy || selectedPeople?.size !== 2) return;
+  const teams = activeClass().students.filter(s => selectedPeople.has(s.id));
+  $("trade-teams").innerHTML = teams.map((s, i) => {
+    const choices = s.pets.map(p => `<label class="trade-choice">
+      <input type="radio" name="offer-${i}" value="${esc(p.id)}" data-person="${esc(s.id)}"
+        data-level="${p.level}" ${s.pets.length === 1 ? "checked" : ""} required>
+      ${sprite(p, false, true)}<span><strong>${esc(species(p).name)}</strong>
+      <small>Lv. ${p.level}${p.shiny ? " · ✦ Shiny" : ""} · Slot ${p.slot}</small></span></label>`).join("");
+    return `<fieldset class="trade-team"><legend>${esc(s.name)}</legend>
+      <div class="trade-options">${choices || "<p>No Pokémon to trade yet.</p>"}</div></fieldset>`;
+  }).join("");
+  $("trade-error").textContent = "";
+  updateTradeButton();
+  $("trade-dialog").showModal();
+  $("trade-title").focus();
+};
+function updateTradeButton() {
+  $("confirm-trade").disabled = $("trade-teams").querySelectorAll("input:checked").length !== 2;
+}
+$("trade-form").onchange = updateTradeButton;
+$("cancel-trade").onclick = () => $("trade-dialog").close();
+$("trade-dialog").oncancel = e => { if (busy) e.preventDefault(); };
+$("trade-form").onsubmit = e => {
+  e.preventDefault();
+  const offers = Array.from($("trade-teams").querySelectorAll("input:checked"), input => ({
+    person: input.dataset.person, pet: input.value, level: Number(input.dataset.level),
+  }));
+  if (offers.length !== 2) return;
+  run(async () => {
+    const dialog = $("trade-dialog");
+    const fields = dialog.querySelectorAll("fieldset");
+    fields.forEach(field => { field.disabled = true; });
+    $("confirm-trade").disabled = $("cancel-trade").disabled = true;
+    $("trade-error").textContent = "";
+    try {
+      const result = await saveBoardAction("fc-trade", {kind: "trade", class_id: classId, offers});
+      dialog.close();
+      selectedPeople = null;
+      renderSelection();
+      $("select-students").focus({preventScroll: true});
+      try {
+        await refreshChanges(result);
+        feedback("Pokémon traded.");
+      } catch { feedback("Trade saved. Reload to see both teams."); }
+    } catch (error) {
+      if (error.status === 400) {
+        dialog.close();
+        await refresh();
+        feedback(error.message);
+      } else {
+        $("trade-error").textContent = "Could not confirm the trade. Try again.";
+      }
+    } finally {
+      fields.forEach(field => { field.disabled = false; });
+      $("cancel-trade").disabled = false;
+      updateTradeButton();
+    }
+  });
+};
 $("cancel-group").onclick = () => $("group-dialog").close();
 $("group-dialog").oncancel = e => { if (busy) e.preventDefault(); };
 $("group-amount").oninput = e => e.target.setCustomValidity("");

@@ -7,7 +7,7 @@
     <base href="__ASSET_BASE__" />
     <title>Pokémon Bank · EiE</title>
     <link rel="icon" href="field.png" />
-    <link rel="stylesheet" href="style.css?v=6120f9b91f" />
+    <link rel="stylesheet" href="style.css?v=9a4397fcff" />
     <link rel="stylesheet" href="entry.css?v=5674935728" />
   </head>
   <body class="locked">
@@ -83,6 +83,7 @@
               <button class="text-control" id="select-all">Select all</button>
               <button class="tool-icon" id="award-group" aria-label="Award points" title="Award points" disabled><span class="item-art art-add" aria-hidden="true"></span></button>
               <button class="tool-icon" id="subtract-group" aria-label="Remove points" title="Remove points" disabled><span class="item-art art-subtract" aria-hidden="true"></span></button>
+              <button class="tool-icon trade-trigger" id="open-trade" aria-haspopup="dialog" title="Select two students to trade" disabled><span class="trade-arrows" aria-hidden="true">⇄</span> Trade</button>
             </div>
           </div>
         </div>
@@ -98,6 +99,17 @@
         <input id="group-amount" name="amount" type="text" inputmode="numeric" pattern="[0-9]+" maxlength="16" required autocomplete="off" autofocus>
         <p id="group-error" role="alert"></p>
         <div class="amount-actions"><button type="button" class="text-control" id="cancel-group">Cancel</button><button class="primary" type="submit">Apply</button></div>
+      </form>
+    </dialog>
+    <dialog id="trade-dialog" aria-labelledby="trade-title" aria-describedby="trade-help">
+      <form id="trade-form">
+        <div><h2 id="trade-title" tabindex="-1">Trade Pokémon</h2><p id="trade-help">Choose one Pokémon from each team.</p></div>
+        <div id="trade-teams"></div>
+        <p id="trade-error" role="alert"></p>
+        <div class="amount-actions">
+          <button id="cancel-trade" type="button">Cancel</button>
+          <button id="confirm-trade" class="primary" type="submit" disabled>Confirm trade</button>
+        </div>
       </form>
     </dialog>
     <dialog id="first-password" aria-labelledby="first-password-title">
@@ -145,6 +157,6 @@
     <script src="rewards.js" defer></script>
     <script src="catch.js?v=38ac63f50c" defer></script>
     <script src="board-controls.js?v=7fb6446e8a" defer></script>
-    <script src="app.js?v=a61117dffd" defer></script>
+    <script src="app.js?v=662b36b001" defer></script>
   </body>
 </html>

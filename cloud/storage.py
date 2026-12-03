@@ -53,6 +53,12 @@ def patches(d1, before, db):
         current = rows(db, t)
         removed = [list(k) for k in old if k not in current]
         changed = [v for k,v in current.items() if v != old.get(k)]
+        if t == "pets":
+            # D1 enforces unique team slots on every row, even inside a batch.
+            for pet in changed:
+                previous = old.get((pet["id"],))
+                if previous and (previous["person"], previous["slot"]) != (pet["person"], pet["slot"]):
+                    removed.append([pet["id"]])
         if removed:
             keys = KEYS[t]
             cols = ",".join(keys)
@@ -72,6 +78,8 @@ def patches(d1, before, db):
 
 def student_updates(db, data):
     people = data.get("people") if data.get("kind") == "group-point" else [data.get("person")]
+    if data.get("kind") == "trade":
+        people = [offer["person"] for offer in data["offers"]]
     if data.get("kind") == "group-point" and data.get("whole_class") is True:
         people = [r[0] for r in db.execute("SELECT person FROM members WHERE class_id=? AND active=1", (data.get("class_id"),))]
     updates = []

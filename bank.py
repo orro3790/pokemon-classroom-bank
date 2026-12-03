@@ -394,6 +394,38 @@ def award_points(db, action):
     return {"awarded": len(people)}
 
 
+def trade_pokemon(db, action):
+    offers = action.get("offers")
+    if not isinstance(offers, list) or len(offers) != 2:
+        raise ValueError("Choose one Pokémon from each team.")
+    pets = []
+    for offer in offers:
+        if (not isinstance(offer, dict) or not isinstance(offer.get("person"), str)
+                or not isinstance(offer.get("pet"), str) or type(offer.get("level")) is not int):
+            raise ValueError("Choose one Pokémon from each team.")
+        pet = db.execute(
+            """SELECT p.* FROM pets p JOIN members m ON m.person=p.person
+               JOIN classes c ON c.id=m.class_id WHERE c.id=? AND c.visible=1 AND m.active=1
+               AND p.person=? AND p.id=? AND p.level=?""",
+            (action.get("class_id"), offer["person"], offer["pet"], offer["level"]),
+        ).fetchone()
+        if pet is None:
+            raise ValueError("A team has changed. Choose the Pokémon again.")
+        pets.append(dict(pet))
+    left, right = pets
+    if left["person"] == right["person"]:
+        raise ValueError("Choose two different students to trade.")
+    # Vacate both occupied slots before inserting the same individuals into their new teams.
+    db.execute("DELETE FROM pets WHERE id IN (?,?)", (left["id"], right["id"]))
+    left["person"], right["person"] = right["person"], left["person"]
+    left["slot"], right["slot"] = right["slot"], left["slot"]
+    db.executemany(
+        """INSERT INTO pets(id,person,slot,species_id,family,stage,level,shiny)
+           VALUES(:id,:person,:slot,:species_id,:family,:stage,:level,:shiny)""",
+        pets,
+    )
+
+
 def change(db, action):
     key = action.get("request")
     if not isinstance(key, str) or not re.fullmatch(r"[a-fA-F0-9-]{36}", key):
@@ -421,6 +453,8 @@ def change(db, action):
         raise ValueError("Open the original catch to use its re-roll.")
     if kind in ("point", "group-point"):
         result = award_points(db, action)
+    elif kind == "trade":
+        trade_pokemon(db, action)
     elif not db.execute(
         """SELECT 1 FROM members m JOIN classes c ON c.id=m.class_id WHERE m.class_id=?
                          AND person=? AND active=1 AND visible=1""",
